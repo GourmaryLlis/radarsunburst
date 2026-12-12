@@ -4,6 +4,7 @@
 ^\.github$
 ^artifacts$
 ^tools$
+^MANUAL_CHECK$
 ^data-raw$
 ^docs$
 ^cran-comments\.md$

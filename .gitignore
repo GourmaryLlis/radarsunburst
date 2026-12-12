@@ -9,6 +9,7 @@ example/
 .RData
 .Rproj.user/
 artifacts/
+/MANUAL_CHECK/results/
 data/*.rda
 !data/radar_sunburst_demo.rda
 ._cache_gpg.exe

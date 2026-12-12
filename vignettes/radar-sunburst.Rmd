@@ -183,7 +183,8 @@ local({
 ```
 
 ```{r interactive, eval=TRUE}
-if (requireNamespace("plotly", quietly = TRUE)) {
+if (requireNamespace("plotly", quietly = TRUE) &&
+    requireNamespace("htmlwidgets", quietly = TRUE)) {
   w <- radar_sunburstly(p, width = 800, height = 550)
   # Direct standard conversion is also supported.
   direct <- plotly::ggplotly(p, tooltip = "text")

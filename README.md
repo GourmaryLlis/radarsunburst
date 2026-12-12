@@ -2,9 +2,8 @@
 
 Draw numeric radar profiles inside a sunburst of counted records. The centre
 shows each group's arithmetic metric means; the outside shows how the same
-records are classified. An optional ring can surround the metric axes, independently
-of the sunburst categories. The two
-sets of categories are independent.
+records are classified. Radar groups and sunburst categories may differ.
+An optional ring can display the metric names.
 
 **Development version 0.1.0. This package has not yet been published on CRAN.**
 
@@ -115,7 +114,8 @@ Metric names remain present in radar hover information. To add a labelled ring,
 set `metric_ring = c(1.06, 1.55)` and `show_metric_labels = TRUE`.
 
 ```r
-if (requireNamespace("plotly", quietly = TRUE)) {
+if (requireNamespace("plotly", quietly = TRUE) &&
+    requireNamespace("htmlwidgets", quietly = TRUE)) {
   w <- radar_sunburstly(p)
   w
   # Direct conversion also works:
@@ -148,6 +148,7 @@ Original prototype files are preserved on disk and excluded from the source
 tarball. `README-original.md` describes that prototype. New package code lives
 in `R/`; the old R Markdown document is no longer the package's code source.
 
+For a Windows walkthrough, open [MANUAL_CHECK](MANUAL_CHECK/README.md).
 Developer commands and release evidence are recorded in `RELEASE-STATUS.md`.
 Tests cover numerical contracts, variable hierarchy depth, themes and widget
 structure. Browser checks are also needed for actual interaction. A passing
