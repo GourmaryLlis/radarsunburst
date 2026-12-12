@@ -23,6 +23,12 @@ CRAN check reports and review requests. A successful check is not CRAN acceptanc
 
 ## Checks and development
 
+Start with [the Windows review kit](../MANUAL_CHECK/README.md).
+Update MANUAL_CHECK/SHA256SUMS.txt only after verifying a new shared candidate.
+Use current R release or patched for the source build and current R-devel
+for strict checks on the identical file. Verify actual versions in logs.
+An older local snapshot provides additional compatibility evidence.
+
 On the configured Windows development machine:
 
 ```powershell

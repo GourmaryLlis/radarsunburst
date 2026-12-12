@@ -17,6 +17,12 @@
 
 ## 维护者需要完成的步骤
 
+先按 [MANUAL_CHECK](../MANUAL_CHECK/README.md) 完成个人验收，保存勾选记录。
+提交当天对照[官方清单](https://cran.r-project.org/web/packages/submission_checklist.html)
+复查包名、署名、邮箱和许可，核实当前 release 或 patched 构建和当前 R-devel
+对同一份源码包的严格检查。确实无法使用当前 R-devel 时，用当前 release 或 patched
+严格复查并说明原因。Win-builder 是可选补查，操作说明见验收目录。
+
 1. 阅读 <https://cran.r-project.org/web/packages/policies.html>。
    提交即表示同意该政策，包括代码授权清楚、允许 CRAN 分发、邮箱可收信，
    以及持续处理检查问题。确认这些承诺后才进行正式上传。
@@ -25,7 +31,8 @@
 4. 查看维护邮箱及垃圾邮件，按 CRAN 的确认邮件完成确认。
    查看 <https://cran.r-project.org/incoming/> 可辅助核实接收情况。
 5. 等待自动检查和人工审核。待审期间不要重复提交；检查通过不等于收录。
-   如果收到修改意见，把邮件内容交给 Codex 修订、重建和检查，再准备重提。
+   如果收到修改意见，逐条修订、重建和检查，重提时在 Optional comment 中逐条回应。
+   已发布版本的更新必须递增版本号，未收录时重投也建议递增。
 
 ## 本地安装和使用
 

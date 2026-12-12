@@ -1,79 +1,68 @@
-# radarsunburst 0.1.0: geom_radsun update
+# radarsunburst 0.1.0 release review
 
-Recorded on 2026-10-20 (Asia/Shanghai). Not submitted to or accepted by CRAN.
-Maintainer manual acceptance remains pending; the Chinese review guide does not
-claim the maintainer has personally completed any check.
+Reviewed 2026-12-12. **Awaiting maintainer review. No Win-builder or CRAN upload.**
 
-## Source and exact release artifact
+## Candidate
 
-- Repository: https://github.com/diamondten8/radarsunburst
-- Packaged source revision: `6a01b3eaf9238ec7fd8a5b54ee5383c8b107fbab`.
-- Shared source workflow: https://github.com/diamondten8/radarsunburst/actions/runs/39393653771
-- Tarball: `artifacts/release/radarsunburst_0.1.0.tar.gz`.
-- SHA-256: `ce1930c36cf93068b07b2e964f1081b95c2c6c7dea26106c9ba56ac04cec59b9`.
-- The shared artifact was downloaded and checked unchanged locally. Its contents
-  were audited: five exports, updated addition method, no developer docs/tools/
-  caches, original prototypes or reference images. The default metric ring is absent.
-- Old candidate evidence is historical: `docs/history/release-evidence-before-geom.md`.
-  Its tarball/logs were backed up under `artifacts/archive/2026-10-09`.
+- [Packaged source bf52ec2](https://github.com/diamondten8/radarsunburst/commit/bf52ec263a32e32e9ee911123bfe7d049e32180c)
+- [Build and four checks](https://github.com/diamondten8/radarsunburst/actions/runs/48993110578)
+- Ubuntu, R 4.6.2, R CMD build. Local file `artifacts/release/radarsunburst_0.1.0.tar.gz` (423,548 bytes).
+- SHA-256 `8c69626418b25955483ee34860866da1677f3e175273de5f4187c24df8ba3007`.
+- One shared artifact. The four downloaded archives and two local check copies matched.
+  The separate Windows rebuild is a practice run only.
+- Evidence under `artifacts/release/` includes source-build.log, release-manifest.json,
+  SHA256SUMS.txt, per-environment summaries and 00check logs, and name-check.json.
+  [Previous review](docs/history/release-evidence-2026-10-20.md) and its local files
+  under `artifacts/archive/2026-10-20` refer to another hash.
 
-## Current complete checks on this exact artifact
+## Results on this archive
 
-| Environment | ERROR | WARNING | NOTE |
-| --- | ---: | ---: | ---: |
-| Local Windows, R 4.6.1 | 0 | 0 | 1 |
-| Local Windows, R-devel 2026-10-06 r90643 | 0 | 0 | 1 |
-| Cloud Linux, R 4.6.1 | 0 | 0 | 1 |
-| Cloud Windows, R 4.6.1 | 0 | 0 | 1 |
-| Cloud macOS Apple ARM, R 4.6.1 | 0 | 0 | 1 |
-| Cloud Linux, R-devel 2026-10-18 r90707 | 0 | 0 | 1 |
+| Environment | Command | ERROR | WARNING | NOTE |
+| --- | --- | ---: | ---: | ---: |
+| Local Windows R 4.6.1 | R CMD check | 0 | 0 | 0 |
+| Local Windows R 4.6.1 | R CMD check --as-cran | 0 | 0 | 1 |
+| Local Windows R-devel 2026-10-06 r90643 | R CMD check --as-cran | 0 | 0 | 1 |
+| Windows Server 2022 R 4.6.2 | R CMD check --as-cran | 0 | 0 | 1 |
+| Ubuntu R 4.6.2 | R CMD check --as-cran | 0 | 0 | 1 |
+| macOS ARM R 4.6.2 | R CMD check --as-cran | 0 | 0 | 1 |
+| Ubuntu R-devel 2026-12-11 r91059 | R CMD check --as-cran | 0 | 0 | 1 |
 
-All four cloud jobs and the overall workflow completed successfully.
-Each of the six checks is full
-`R CMD check --as-cran`, including PDF/HTML manuals, tests, examples, vignette
-execution and rebuild. System clock checking and required Suggests were enabled.
+Every strict check reported only "New submission" under incoming feasibility.
+The package is unpublished. The skill helper deliberately exits 1 on a NOTE,
+while the underlying local checks exited 0. Each strict environment reported
+216 passes, zero test failures, warnings or skips. Examples, vignette execution
+and rebuild, PDF and HTML manuals completed. Clock and suggested dependency
+checks were enabled. The installed R 4.6.1 and October development snapshot
+are additional evidence. The current R versions were run in CI. R 4.1 was
+not exercised.
 
-Every completed check has only the incoming-feasibility NOTE "New submission".
-This unpublished package is being prepared for its first submission. The local
-helper intentionally returns nonzero for NOTEs; the underlying checks returned
-zero and all NOTEs are explicitly investigated, not silently waived.
+## Policy and manual review
 
-An earlier intermediate tarball exposed an S3 generic/method consistency warning.
-It was fixed by accepting the compatible method arguments and `...`, then rebuilt
-and rechecked. That intermediate artifact is not the release candidate above.
-
-## Other verification and limitations
-
-- 216 assertions pass on ggplot2 4.0.3 and minimum supported ggplot2 3.5.0,
-  with zero failures, warnings or skips. Data, geometry, themes, inherited/explicit
-  data, preserved parent elements and both Plotly conversion paths are covered.
-- Installation and fresh-session use outside the checkout verify all five exports,
-  both interfaces, original demonstration means/counts and session invariants.
-- All five functions were exercised by the five-row manual teaching script from
-  the installed candidate. The documented numbers and intentional error match.
-- Actual browser checks cover radar/category hover, group hide/restore, zoom/reset,
-  circular proportions, Chinese, a third-party theme/bottom legend and small sectors
-  whose hidden labels still retain full hover metadata. See `docs/VISUAL-QA.md`.
-- R >= 4.1 is declared; R 4.1 itself has not been exercised. Minimum ggplot2 testing
-  is not evidence that all old R versions were tested.
-
-## Aligned review materials
-
-- `docs/ARCHITECTURE.md`: five functions and exact composition contract.
-- `docs/GUIDE-zh.md` and `docs/radarsunburst-guide-zh.pdf`: input table/mappings,
-  architecture, local build/install, all five functions, manual action/expected/
-  purpose checklists, a complete small-package exercise and skill experience.
-- The same final PDF is in `output/pdf/radarsunburst-code-review-and-r-package-guide-zh.pdf`.
-- 35 pages rasterised and reviewed; 35 bookmarks and Chinese text verified; no
-  out-of-page characters; 24 R blocks parsed and seven teaching assertions passed. The teaching package was also documented,
-  built, installed and loaded in a fresh R 4.4.3 session.
-- PDF SHA-256: `86d55a8764b229d6469c3069d6ebe9ba7aece142c580f22fa6e2484e5980efa1`.
-- The original 136-page source book was preserved locally as
-  `output/pdf/radarsunburst-full-source-review-2026-10-09.pdf`.
-- Installed skills were not modified. Recommendations are clearly separated
-  from unperformed behavior evaluations.
-
-Any package source, documentation, tests or metadata change requires another
-build/check. Later changes confined to excluded developer docs/PDF/evidence do
-not alter this tarball. User review and explicit CRAN upload authorization are
-still required before any submission; no upload or email has been performed.
+- Reviewed [Writing R Extensions](https://cran.r-project.org/doc/manuals/r-release/R-exts.html),
+  [CRAN policy revision 6985](https://cran.r-project.org/web/packages/policies.html),
+  [submission checklist](https://cran.r-project.org/web/packages/submission_checklist.html)
+  and [Win-builder](https://win-builder.r-project.org/). Windows testing is available locally and in CI.
+- No case-insensitive exact match in the CRAN list, Archive or release Bioconductor
+  software, annotation, experiment, workflow and book indexes on the review date.
+  Repeat the name search and check current policy/toolchains before submission.
+- Corrected a broken sentence in DESCRIPTION, clarified the README and guarded
+  the optional widget example in the vignette. Inspected runtime dependency
+  guards flagged by static analysis. No change to plotted data, defaults, API
+  or dependencies. The built DESCRIPTION names Muyao Shen as sole maintainer.
+  The MIT template, fictional dataset and attribution are present. No native code.
+  No published reverse dependencies for this first submission.
+- Audited all 40 archive entries. The package excludes prototypes, developer
+  guides, MANUAL_CHECK and results. Compared 25 source files after normalizing
+  text line endings and reviewed the built DESCRIPTION separately.
+- [Windows walkthrough](MANUAL_CHECK/README.md) includes two tested launchers.
+  The isolated installation exercises all five exports, session invariants,
+  intentional invalid input, charts, themes and interactive exports. Browser
+  spot checks confirmed checklist counts, D / D1 / D1-1 (2/8, 25%) and
+  Series1 Stability (90). No maintainer boxes have been filled.
+- The [Chinese handbook](docs/GUIDE-zh.md) and [PDF](docs/radarsunburst-guide-zh.pdf)
+  describe the October implementation. Their check and skill history is dated.
+  Current [skill update](https://github.com/diamondten8/r-package-engineer-skill/commit/5a802debe86d42ef0ea11b701459c0814092cb25)
+  adds exact-archive rechecks and official release guidance.
+- Review figures, authorship, rights, mailbox and any new feedback before
+  submission. Rebuild and recheck after any package input changes. Later changes
+  restricted to excluded review tools and evidence leave this artifact unchanged.
