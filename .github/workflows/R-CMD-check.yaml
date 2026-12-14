@@ -43,7 +43,7 @@ jobs:
         run: |
           status <- system2(file.path(R.home("bin"), "R"), c("CMD", "build", "."))
           if (status != 0L) stop("Source build failed")
-          tarball <- "radarsunburst_0.1.0.tar.gz"
+          tarball <- "radarsunburst_0.2.0.tar.gz"
           writeLines(digest::digest(file = tarball, algo = "sha256"), "source-sha256.txt")
       - name: Reuse the unchanged release candidate
         if: inputs.source_run_id != ''
@@ -56,7 +56,7 @@ jobs:
         with:
           name: release-source
           path: |
-            radarsunburst_0.1.0.tar.gz
+            radarsunburst_0.2.0.tar.gz
             source-sha256.txt
   check:
     name: ${{ matrix.os }} / R ${{ matrix.r }}
@@ -140,7 +140,7 @@ jobs:
       - name: Build and check a source tarball, including the manual
         shell: Rscript {0}
         run: |
-          tarball <- "source-artifact/radarsunburst_0.1.0.tar.gz"
+          tarball <- "source-artifact/radarsunburst_0.2.0.tar.gz"
           sha256 <- digest::digest(file = tarball, algo = "sha256")
           stopifnot(identical(sha256, readLines("source-artifact/source-sha256.txt")))
           # setup-r defaults disable the clock check; restore the full CRAN checks.

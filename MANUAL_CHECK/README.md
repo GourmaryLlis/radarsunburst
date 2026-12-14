@@ -23,7 +23,11 @@
 
 **首次投稿提示要看全文。** 只有单独的 `New submission` 可解释为首次投稿。超时、网址、日期、依赖或其他文字要单独调查。本机记录的是实际安装版本，目录名 release 或 devel 不代表今天最新。请同时查 [本轮跨平台证据](../RELEASE-STATUS.md)。只要源码、帮助、测试、README 或 DESCRIPTION 等包输入变化，就重新构建、固定新哈希并在各环境复查。
 
-## 试自己的表
+## 先看 0.2.0 的对齐图
+
+打开 exercise/aligned.png 和 aligned.html。十项考核按 4、3、2、1 分给四科，角度依次是 0、126、216、270 度。A 的美术分数是 70。输入模板见[新手示例](../docs/QUICKSTART-zh.md)。其余演示保留旧版分组方式作为兼容性检查。
+
+## 复现旧版分组图
 
 打开 RStudio 新会话，把下面第一行路径换成本轮 `exercise/library` 的绝对路径，用正斜杠。安装结果留在独立目录，这个设置只在当前会话生效。详细练习见[中文手册](../docs/GUIDE-zh.md)。
 
@@ -53,7 +57,7 @@ radar_sunburstly(p)
 ## 去掉环境疑问
 
 - 本机默认使用项目旁 `radarsunburst-checks/runtimes` 的已有 R、包库、Tidy，以及旁边的 TinyTeX 和 RStudio 的 Pandoc，不改变默认 R。需要的工具缺失时会留下失败记录，不会自动安装。日志可能含本机路径，分享前先看一遍。
-- 其他 Windows 机器需要 PATH 上的 Rscript、Pandoc、TeX 和 HTML Tidy，预先安装 DESCRIPTION 里的依赖及建议包，以及核验用的 digest。可用环境变量 `RADARSUN_R_DEVEL` 指向开发版 R.exe。GitHub 源码不含候选包，可用 `02_REBUILD.cmd` 练习；若要复测原包，从[构建记录](https://github.com/diamondten8/radarsunburst/actions/runs/48993110578)的 release-source 解压 .tar.gz 到项目的 artifacts/release，保留压缩包本身。
+- 其他 Windows 机器需要 PATH 上的 Rscript、Pandoc、TeX 和 HTML Tidy，预先安装 DESCRIPTION 里的依赖及建议包，以及核验用的 digest。可用环境变量 `RADARSUN_R_DEVEL` 指向开发版 R.exe。GitHub 源码不含候选包，可用 `02_REBUILD.cmd` 练习；复测原包前请核对 [当前记录](../RELEASE-STATUS.md) 的版本与哈希。
 - 结果已排除在 Git 和 R 源码包以外。每次新建文件夹，不改以前的验收记录。手动运行 R 命令时，分别在不同空目录执行，避免覆盖同名 .Rcheck。正式制品用当前 release 或 patched 构建，优先使用当前 R-devel 严格检查。无法使用时按政策解释并用当前 release 或 patched 补查。
 
 ## 最后再决定是否提交

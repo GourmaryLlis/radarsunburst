@@ -55,3 +55,17 @@ rare <- data.frame(team = rep(c("A","B"), 50), category = "All",
                   quality = 1:100, efficiency = 2:101, innovation = 3:102)
 save_chart(toy(rare), "rare")
 print(sessionInfo())
+
+items <- data.frame(subject = rep(c("Art", "PE", "Music", "Science"), c(4,3,2,1)),
+                    topic = c("Draw","Draw","Craft","Craft","Track","Track",
+                              "Ball","Voice","Piano","Lab"),
+                    A = c(90,90,70,30,50,60,55,85,95,65),
+                    B = c(60,60,50,50,80,95,95,60,70,85))
+aligned <- ggplot(items, aes(metrics = c(A, B), hierarchy = c(subject, topic),
+                            stat = "mean")) +
+  geom_radsun(radar_limits = c(0, 100), percent = "global", fill_alpha = 0.12) +
+  theme_radar_sunburst()
+s <- attr(aligned, "radar_sunburst_summary")
+stopifnot(isTRUE(all.equal(unname(s$angles) * 180/pi, c(0,126,216,270))),
+          s$radar["A","Art"] == 70)
+save_chart(aligned, "aligned")

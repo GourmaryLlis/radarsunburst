@@ -1,33 +1,35 @@
 #' Draw a radar chart surrounded by a counted sunburst
 #'
-#' The radar summarises numeric cells by group; the sunburst independently counts
-#' rows along a hierarchy. Metric axes and root categories need not correspond.
-#' All geometry is built from standard 'ggplot2' layers in Cartesian coordinates.
-#' This is the one-call interface to [geom_radsun()], with a default theme.
+#' By default, each first-level sector supplies an axis at its angular
+#' midpoint, and each metric column supplies a line and its translucent fill.
+#' Root sectors touch the radar boundary. An explicit group selects the legacy
+#' evenly spaced layout. This wrapper adds a default theme.
 #'
 #' @inheritParams radar_sunburst_data
 #' @param percent Label denominator: `"root"` (default), `"parent"`, `"global"`,
 #'   or `"none"`. Counts are always shown. This does not change sector angles.
-#' @param metric_labels Optional character vector, one label per metric, used in
-#'   radar hover information and in the ring when `show_metric_labels` is true.
-#' @param show_metric_labels Logical scalar. Show names in the metric ring?
-#'   Defaults to false. Requires a non-NULL `metric_ring`. Radar hover retains names.
-#' @param root_colors,group_colors Optional colour vectors, either unnamed in the
-#'   corresponding order or named for every root/group. Defaults use the
-#'   qualitative "Dark 3" palette. Change the fill/colour scales on the returned
-#'   plot to override them using standard ggplot2 scales.
-#' @param metric_colors Optional colours for metric-name sectors, independent of
-#'   the root fill scale. Defaults to light grey. Supply one or one per metric.
+#' @param metric_labels Optional display names in metrics order for the series
+#'   legend and hover. Legacy layout: axis labels.
+#' @param show_metric_labels Legacy only. Show axis names on a metric ring.
+#' @param root_colors,group_colors Optional colours in root or series order,
+#'   or named for every root or series. Root and legacy group defaults use Dark 3.
+#'   In the root layout prefer metric_colors for series.
+#' @param metric_colors One colour per series, named by column or in series order.
+#'   Defaults to Dark 2.
+#'   Do not combine with group_colors in the root layout. Legacy layout:
+#'   one or more ring colours, default light grey.
 #' @param radar_radius Positive radius of the radar. Defaults to 1.
-#' @param metric_ring Optional increasing length-two numeric vector outside the
-#'   radar. Defaults to NULL, omitting the metric ring entirely. For example,
-#'   `c(1.06, 1.55)` adds a ring when `radar_radius` is 1.
-#' @param sunburst_radii Increasing vector with one more entry than hierarchy
-#'   levels, outside `metric_ring`. Defaults to equally thick rings of width 0.55.
+#' @param metric_ring Legacy only. Two increasing radii outside the radar
+#'   for a separate axis-name ring. The root layout already has an axis ring.
+#' @param sunburst_radii Positive increasing boundaries, one more than the
+#'   number of levels. In the root layout the first must equal radar_radius.
+#'   The legacy layout starts outside the radar and optional metric ring.
+#'   Defaults to rings of width 0.55.
 #' @param label_size,metric_label_size Text sizes in millimetres for hierarchy and
-#'   metric labels. Long labels are reduced to fit, then hidden below `min_label_size`.
+#'   legacy metric labels. Long labels are reduced to fit, then hidden below `min_label_size`.
 #' @param min_label_size Minimum readable label size in millimetres.
-#' @param label_colour,metric_label_colour Colours of hierarchy and metric labels.
+#' @param label_colour,metric_label_colour Colours of hierarchy labels and
+#'   radar ticks (also legacy metric labels).
 #' @param label_angle Clockwise text rotation in degrees, between -90 and 90.
 #'   The default is horizontal, which also converts reliably with ggplotly.
 #'   Nonzero angles are for static output; Plotly may not retain rotation.
@@ -53,16 +55,19 @@
 #' @importFrom rlang .data
 #' @export
 #' @examples
+#' scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
+#'                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
+#' radar_sunburst(scores, c("A", "B"), hierarchy = "subject", stat = "max")
 #' d <- data.frame(group = c("A", "A", "B"), category = c("X", "Y", "X"),
 #'                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 #' p <- radar_sunburst(d, c("a", "b", "c"), "group", "category")
 #' p + ggplot2::theme_minimal() + ggplot2::labs(title = "Counted categories")
-radar_sunburst <- function(data, metrics, group, hierarchy,
+radar_sunburst <- function(data, metrics, group = NULL, hierarchy,
                            percent = c("root", "parent", "global", "none"),
                            radar_limits = NULL, group_order = NULL,
                            root_order = NULL, branch_order = list(),
                            metric_labels = NULL, show_metric_labels = FALSE, root_colors = NULL,
-                           group_colors = NULL, metric_colors = "#E5E7EB",
+                           group_colors = NULL, metric_colors = NULL,
                            radar_radius = 1, metric_ring = NULL,
                            sunburst_radii = NULL, label_size = 4,
                            metric_label_size = 3, min_label_size = 1.5,
@@ -70,7 +75,7 @@ radar_sunburst <- function(data, metrics, group, hierarchy,
                            label_angle = 0, label_family = "",
                            line_width = 0.65, point_size = 2, fill_alpha = 0.04,
                            border_width = 0.55, ticks = NULL,
-                           theme = theme_radar_sunburst()) {
+                           theme = theme_radar_sunburst(), stat = "mean", manual = NULL) {
   if (!inherits(theme, "theme")) stop("`theme` must be a ggplot2 theme.", call. = FALSE)
   args <- mget(setdiff(names(formals(radar_sunburst)), "theme"),
                envir = environment(), inherits = FALSE)
@@ -78,27 +83,29 @@ radar_sunburst <- function(data, metrics, group, hierarchy,
 }
 
 # Shared geometry compiler. Both public plotting interfaces use this function.
-radsun_components <- function(data, metrics, group, hierarchy,
+radsun_components <- function(data, metrics, group = NULL, hierarchy,
                               percent = c("root", "parent", "global", "none"),
                               radar_limits = NULL, group_order = NULL,
                               root_order = NULL, branch_order = list(),
                               metric_labels = NULL, show_metric_labels = FALSE,
                               root_colors = NULL, group_colors = NULL,
-                              metric_colors = "#E5E7EB", radar_radius = 1,
+                              metric_colors = NULL, radar_radius = 1,
                               metric_ring = NULL, sunburst_radii = NULL,
                               label_size = 4, metric_label_size = 3,
                               min_label_size = 1.5, label_colour = "white",
                               metric_label_colour = "#283142", label_angle = 0,
                               label_family = "", line_width = 0.65,
                               point_size = 2, fill_alpha = 0.04,
-                              border_width = 0.55, ticks = NULL) {
+                              border_width = 0.55, ticks = NULL,
+                              stat = "mean", manual = NULL) {
   percent <- match.arg(percent)
   if (!is.logical(show_metric_labels) || length(show_metric_labels) != 1L ||
       is.na(show_metric_labels)) {
     stop("`show_metric_labels` must be TRUE or FALSE.", call. = FALSE)
   }
   s <- radar_sunburst_data(data, metrics, group, hierarchy, radar_limits,
-                          group_order, root_order, branch_order)
+                          group_order, root_order, branch_order, stat, manual)
+  aligned <- s$layout == "root"
   positive_scalar(radar_radius, "radar_radius")
   for (name in c("label_size", "metric_label_size", "min_label_size", "point_size")) {
     positive_scalar(get(name), name)
@@ -115,6 +122,10 @@ radsun_components <- function(data, metrics, group, hierarchy,
   if (!is.character(label_family) || length(label_family) != 1L || is.na(label_family)) {
     stop("`label_family` must be one non-missing character string.", call. = FALSE)
   }
+  if (aligned && (!is.null(metric_ring) || show_metric_labels)) {
+    stop("Root sectors already label the radar axes. Omit `metric_ring` and ",
+         "`show_metric_labels`.", call. = FALSE)
+  }
   ring_end <- radar_radius
   if (!is.null(metric_ring)) {
     increasing_radii(metric_ring, 2L, "metric_ring")
@@ -126,10 +137,13 @@ radsun_components <- function(data, metrics, group, hierarchy,
     stop("`show_metric_labels = TRUE` requires a non-NULL `metric_ring`.", call. = FALSE)
   }
   if (is.null(sunburst_radii)) {
-    sunburst_radii <- ring_end + 0.08 + seq.int(0, length(hierarchy)) * 0.55
+    sunburst_radii <- ring_end + (if (aligned) 0 else 0.08) + seq.int(0, length(hierarchy)) * 0.55
   }
   increasing_radii(sunburst_radii, length(hierarchy) + 1L, "sunburst_radii")
-  if (sunburst_radii[1L] <= ring_end) {
+  if (aligned && sunburst_radii[1L] != radar_radius) {
+    stop("The first `sunburst_radii` boundary must equal `radar_radius`.", call. = FALSE)
+  }
+  if (!aligned && sunburst_radii[1L] <= ring_end) {
     stop("`sunburst_radii` must lie outside ",
          if (is.null(metric_ring)) "`radar_radius`." else "`metric_ring`.", call. = FALSE)
   }
@@ -139,12 +153,30 @@ radsun_components <- function(data, metrics, group, hierarchy,
     stop("`metric_labels` must contain one non-empty label per metric.", call. = FALSE)
   }
   root_colors <- chart_colors(root_colors, s$root_order, "root_colors")
-  group_colors <- chart_colors(group_colors, s$group_order, "group_colors")
-  if (length(metric_colors) == 1L) metric_colors <- rep(metric_colors, length(metrics))
-  if (length(metric_colors) != length(metrics)) {
-    stop("`metric_colors` must have length one or the number of metrics.", call. = FALSE)
+  if (aligned) {
+    if (is.null(metric_colors) && is.null(group_colors)) {
+      metric_colors <- grDevices::hcl.colors(length(metrics), "Dark 2")
+    }
+    if (!is.null(metric_colors) && !is.null(group_colors)) {
+      stop("Use only one of `metric_colors` and `group_colors`.", call. = FALSE)
+    }
+    if (anyDuplicated(metric_labels)) stop("Series labels must be unique.", call. = FALSE)
+    series_labels <- metric_labels[match(s$group_order, metrics)]
+    if (!is.null(metric_colors)) {
+      group_colors <- chart_colors(metric_colors, s$group_order, "metric_colors")
+    } else {
+      group_colors <- chart_colors(group_colors, s$group_order, "group_colors")
+    }
+  } else {
+    series_labels <- s$group_order
+    group_colors <- chart_colors(group_colors, s$group_order, "group_colors")
+    if (is.null(metric_colors)) metric_colors <- "#E5E7EB"
+    if (length(metric_colors) == 1L) metric_colors <- rep(metric_colors, length(metrics))
+    if (length(metric_colors) != length(metrics)) {
+      stop("`metric_colors` must have length one or the number of metrics.", call. = FALSE)
+    }
+    validate_colors(metric_colors, "metric_colors")
   }
-  validate_colors(metric_colors, "metric_colors")
   validate_colors(label_colour, "label_colour", scalar = TRUE)
   validate_colors(metric_label_colour, "metric_label_colour", scalar = TRUE)
   lim <- s$radar_limits
@@ -194,7 +226,7 @@ radsun_components <- function(data, metrics, group, hierarchy,
       colour = label_colour, angle = label_angle, family = label_family,
       fontface = "bold", show.legend = FALSE)))
   }
-  angles <- 2 * pi * (seq_along(metrics) - 1L) / length(metrics)
+  angles <- unname(s$angles)
   if (!is.null(metric_ring)) {
     metric_nodes <- data.frame(start = angles - pi / length(metrics),
                                end = angles + pi / length(metrics), level = 1L,
@@ -216,7 +248,7 @@ radsun_components <- function(data, metrics, group, hierarchy,
         show.legend = FALSE)))
     }
   }
-  closed <- c(seq_along(metrics), 1L)
+  closed <- c(seq_along(angles), 1L)
   radius <- function(x) radar_radius * (x - lim[1L]) / diff(lim)
   grid <- do.call(rbind, lapply(seq_along(ticks), function(i) {
     data.frame(x = radius(ticks[i]) * sin(angles[closed]),
@@ -232,10 +264,16 @@ radsun_components <- function(data, metrics, group, hierarchy,
   radar_points <- do.call(rbind, lapply(seq_along(s$group_order), function(i) {
     r <- radius(s$radar[i, ])
     data.frame(x = r * sin(angles), y = r * cos(angles),
-               series = s$group_order[i], metric = metrics,
-               tooltip = paste0("Radar group: ", html_escape(s$group_order[i]),
-                                "<br>Metric: ", html_escape(metric_labels),
-                                "<br>Mean: ", format_number(s$radar[i, ])),
+               series = s$group_order[i], metric = colnames(s$radar),
+               tooltip = if (aligned) {
+                 paste0("Radar series: ", html_escape(series_labels[i]),
+                        "<br>Root: ", html_escape(s$root_order),
+                        "<br>Statistic: ", s$stat, "<br>Value: ", format_number(s$radar[i, ]))
+               } else {
+                 paste0("Radar group: ", html_escape(s$group_order[i]),
+                        "<br>Metric: ", html_escape(metric_labels),
+                        "<br>Mean: ", format_number(s$radar[i, ]))
+               },
                stringsAsFactors = FALSE)
   }))
   radar_points$series <- factor(radar_points$series, levels = s$group_order)
@@ -256,7 +294,8 @@ radsun_components <- function(data, metrics, group, hierarchy,
     radsun_geom(ggplot2::geom_point, radar_points, ggplot2::aes(colour = .data$series),
                          size = point_size),
     ggplot2::scale_colour_manual(values = group_colors, breaks = s$group_order,
-                                 name = "Radar groups", drop = FALSE)))
+                                 labels = series_labels,
+                                 name = if (aligned) "Series" else "Radar groups", drop = FALSE)))
   tick_text <- data.frame(x = radar_radius * 0.035, y = radius(ticks),
                            label = format_number(ticks), tooltip = "")
   outer <- utils::tail(sunburst_radii, 1L) * 1.07

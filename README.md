@@ -1,25 +1,85 @@
 # radarsunburst
 
-Draw numeric radar profiles inside a sunburst of counted records. The centre
-shows each group's arithmetic metric means; the outside shows how the same
-records are classified. Radar groups and sunburst categories may differ.
-An optional ring can display the metric names.
+**Development version 0.2.0.** Compare numeric series against the same
+categories that make up a counted sunburst. Each first-ring sector is a
+radar axis. The axis points at the arc midpoint, even with unequal counts.
 
-**Development version 0.1.0. This package has not yet been published on CRAN.**
+## A ten-item assessment
+
+A row is one assessment item. The first ring shows how many items assess
+each subject. The next ring breaks subjects down by topic. The central lines
+show how cohorts A and B performed within each subject.
+
+```r
+library(ggplot2)
+library(radarsunburst)
+
+items <- data.frame(
+  subject = rep(c("Art", "PE", "Music", "Science"), c(4, 3, 2, 1)),
+  topic = c("Draw", "Draw", "Craft", "Craft", "Track", "Track",
+            "Ball", "Voice", "Piano", "Lab"),
+  A = c(90, 90, 70, 30, 50, 60, 55, 85, 95, 65),
+  B = c(60, 60, 50, 50, 80, 95, 95, 60, 70, 85)
+)
+p <- ggplot(items, aes(metrics = c(A, B),
+                       hierarchy = c(subject, topic), stat = "mean")) +
+  geom_radsun(percent = "global", radar_limits = c(0, 100),
+              metric_colors = c(A = "#C2410C", B = "#155AC0"),
+              fill_alpha = 0.12) +
+  theme_radar_sunburst()
+p
+s <- attr(p, "radar_sunburst_summary")
+s$angles * 180 / pi  # 0, 126, 216, 270 clockwise from the top
+s$radar               # A: 70, 55, 90, 65. B: 55, 90, 65, 85.
+```
+
+- `hierarchy` names the levels from inside to outside. Use at least three
+  observed top-level categories. The first ring begins at `radar_radius`.
+  Blank trailing levels end a branch. Skipped levels are errors.
+- `metrics` names one or more numeric columns. Each gets one line and fill.
+  Each row counts once. Series order follows the supplied column names.
+- `stat` applies to each root and series. Choose `"mean"` (default),
+  `"median"`, `"mode"` (ties use first occurrence), `"min"`, `"max"`,
+  `"first"`, `"last"` (input order), a function returning one finite
+  number, or `"manual"` with a separate table keyed by root.
+- Put the same aes() in geom_radsun() for a local mapping. Explicit arguments
+  and local aes() override plot mappings. Use one local source per key.
+  The generated layers have their own calculated coordinates.
+- Non-finite or nonnumeric observations are rejected before aggregation.
+  Manual mode reads scores only from the manual table. Automatic limits use
+  displayed statistics. For comparable charts supply fixed limits and check
+  the angles, since changing counts can change polygon area.
+- Inspect [the Chinese guide](docs/GUIDE-zh.md) and
+  [illustrated PDF](docs/radarsunburst-guide-zh.pdf).
+
+```r
+rubric <- data.frame(subject = c("PE", "Science", "Music", "Art"),
+                     A = c(60, 65, 85, 78), B = c(88, 85, 70, 58))
+ggplot(items) +
+  geom_radsun(aes(metrics = c(A, B), hierarchy = c(subject, topic),
+                  stat = "manual"), manual = rubric, radar_limits = c(0, 100)) +
+  theme_radar_sunburst()
+radar_sunburst_data(items, "A", hierarchy = "subject", stat = "median")$radar
+```
 
 ## Install a built source package
 
 Run in R after building the package (replace the filename with its actual path):
 
 ```r
-install.packages("radarsunburst_0.1.0.tar.gz", repos = NULL, type = "source")
+install.packages("radarsunburst_0.2.0.tar.gz", repos = NULL, type = "source")
 ```
 
 Installation of development tools and optional dependencies is a separate user
 action. The package never installs software, changes the working directory or
 writes a file simply because a chart is created.
 
-## Input table and mappings
+## Legacy grouped layout (version 0.1)
+
+**The rest of the grouped examples use an explicit group argument.**
+Keep that argument to reproduce the original independent axes and group
+means. Omit it for the aligned layout above. In particular, a separate
+metric ring belongs only to the legacy layout.
 
 Use a wide data frame: one counted record per row, at least three numeric metric
 columns, one radar-group column and one or more ordered hierarchy columns.
@@ -31,7 +91,7 @@ identifiers must be nonblank. Blank lower levels end a branch. Column names must
 be unique. Numeric metrics should have comparable units; no axis standardisation
 is performed.
 
-## Draw a chart with geom_radsun()
+### Draw a grouped chart with geom_radsun()
 
 ```r
 library(radarsunburst)
@@ -90,7 +150,7 @@ when a fixed comparison scale is appropriate. The centre is the lower bound,
 not necessarily zero. The package does not independently standardise axes or
 make different units scientifically comparable.
 
-## Inspect, style and export
+### Inspect, style and export a grouped chart
 
 ```r
 s <- radar_sunburst_data(radar_sunburst_demo, metrics, "series", hierarchy)

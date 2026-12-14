@@ -29,3 +29,15 @@ local({
             identical(before$globals, ls(envir = .GlobalEnv, all.names = TRUE)))
   cat("Clean installed-package session: OK; 5 exports; both interfaces; 21 nodes; means verified; session unchanged.\n")
 })
+
+local({
+  items <- data.frame(subject = c("Art", "Art", "PE", "Music"),
+                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
+  p <- ggplot2::ggplot(items, ggplot2::aes(metrics = c(A, B),
+    hierarchy = subject, stat = "median")) + geom_radsun()
+  s <- attr(p, "radar_sunburst_summary")
+  stopifnot(s$radar["A", "Art"] == 80,
+            isTRUE(all.equal(unname(s$angles) * 180 / pi, c(0, 135, 225))))
+  invisible(ggplot2::ggplot_build(p))
+  cat("Aligned layout, median and unequal sector midpoints: OK.\n")
+})

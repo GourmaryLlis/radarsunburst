@@ -7,44 +7,63 @@
 radar_sunburst_data(
   data,
   metrics,
-  group,
+  group = NULL,
   hierarchy,
   radar_limits = NULL,
   group_order = NULL,
   root_order = NULL,
-  branch_order = list()
+  branch_order = list(),
+  stat = "mean",
+  manual = NULL
 )
 }
 \arguments{
-\item{data}{A non-empty data frame. Extra columns are ignored.}
+\item{data}{A non-empty data frame. Each row counts once.}
 
-\item{metrics}{Character vector naming at least three distinct numeric columns.
-Values must be finite and complete.}
+\item{metrics}{Distinct numeric column names. Supply one or more series
+for the root-axis layout, or at least three axes for the legacy layout.
+Values must be finite and complete. In manual mode these columns come
+exclusively from the manual table.}
 
-\item{group}{Single column name identifying radar groups. Character, factor,
-numeric and logical identifiers are accepted, with no missing or blank values.}
+\item{group}{Leave NULL for root axes (at least three observed roots).
+A single column name selects the legacy layout with evenly spaced metric
+axes and one profile per observed group. Missing or blank groups are invalid.}
 
 \item{hierarchy}{Character vector of distinct column names, from root to leaf.
 Missing or blank values below the root terminate a branch. Levels cannot be
-skipped. Identifiers accept the same types as \code{group}.}
+skipped. Use character, factor, logical or numeric identifiers.}
 
 \item{radar_limits}{Optional finite, increasing numeric vector of length two.
-It must contain all input metric values. By default, the common input range
+It must contain all plotted statistics (all raw values in the legacy layout).
+By default the corresponding range
 is expanded by 5 percent of its span at both ends. A constant value is
 expanded by \code{max(1, abs(value) * 0.05)} at each end.}
 
 \item{group_order, root_order}{Optional character vectors containing each
-observed group or root exactly once. Defaults to first appearance in \code{data}.}
+observed series (legacy group) or root exactly once. Series follow metrics order.
+Roots and legacy groups follow first appearance in \code{data}.}
 
 \item{branch_order}{A named list of character vectors setting child order.
 Names are parent node IDs (see the returned \code{nodes$id}). Every supplied
 order must contain all observed non-empty children of that parent exactly
 once. Terminated records always reserve the first, unpainted child interval.}
+
+\item{stat}{A string selecting mean (default), median, mode, min, max,
+first, last or manual. Ties for mode use the first observed value.
+First and last follow original row order within a root. Alternatively,
+a function of one numeric vector returning one finite number. The legacy
+group layout supports only the string "mean".}
+
+\item{manual}{For stat = "manual", a data frame containing the root field
+exactly once per observed root plus the requested numeric series columns.
+Rows and columns are matched by name. Counts always come from data.}
 }
 \value{
-A list of class \code{radar_sunburst_data} with \code{radar} (a group-by-metric
+A list of class \code{radar_sunburst_data} with \code{radar} (a series-by-root or legacy group-by-metric
 matrix), \code{nodes} (a data frame), \code{radar_limits}, \code{metrics}, \code{group_order},
-\code{root_order}, and \code{n}. Node columns are \code{id}, \code{parent_id}, \code{root_id}, \code{level},
+\code{root_order}, and \code{n}. The \code{layout}, \code{stat}, \code{hierarchy} and
+named \code{angles} (radians clockwise from the top) describe the chart.
+Node columns are \code{id}, \code{parent_id}, \code{root_id}, \code{level},
 \code{label}, \code{path} (a list of complete character paths), \code{root}, \code{count},
 \code{parent_count}, \code{root_count}, \code{total_count}, \code{parent_proportion},
 \code{root_proportion}, \code{global_proportion}, \code{start}, and \code{end} (radians clockwise
@@ -53,11 +72,14 @@ IDs encode UTF-8 path components without relying on a slash delimiter.
 No files or user-session settings are changed.
 }
 \description{
-Count records along a hierarchy and calculate arithmetic means of numeric
-metrics within each group. Each input row counts once; rows are not deduplicated
-and no weight or percentage column is required.
+With no group, each root of the counted hierarchy supplies one radar axis.
+Each metric column supplies a series. Records ending early still count.
+An explicit group selects the legacy mean-by-group layout.
 }
 \examples{
+scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
+                     A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
+radar_sunburst_data(scores, c("A", "B"), hierarchy = "subject")$radar
 d <- data.frame(group = c("A", "A", "B"), category = c("X", "Y", "X"),
                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 s <- radar_sunburst_data(d, c("a", "b", "c"), "group", "category")

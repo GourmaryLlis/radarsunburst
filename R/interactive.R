@@ -11,7 +11,7 @@
 #'   numbers. When omitted, the containing page controls sizing.
 #' @param ... Additional arguments passed to `plotly::ggplotly()`. The `tooltip`
 #'   argument is managed by this function and must not be supplied here.
-#' @returns A Plotly HTML widget. Hover shows counted paths and radar means;
+#' @returns A Plotly HTML widget. Hover shows counted paths and radar statistics;
 #'   clicking a radar-group legend toggles its line, points and fill together.
 #'   Category legend entries are explanatory and do not toggle isolated traces.
 #'   No browser is opened and no file is written. Save explicitly with
@@ -49,8 +49,8 @@ radar_sunburstly <- function(p, width = NULL, height = NULL, ...) {
     if (!length(useful) || identical(trace$mode, "text")) {
       trace$hoverinfo <- "skip"
       trace$showlegend <- FALSE
-    } else if (any(startsWith(useful, "Radar group: "))) {
-      group <- sub("<br>.*$", "", sub("^Radar group: ", "", useful[1L]))
+    } else if (any(grepl("^Radar (group|series): ", useful))) {
+      group <- sub("<br>.*$", "", sub("^Radar (group|series): ", "", useful[1L]))
       trace$legendgroup <- paste0("radar:", group)
       trace$name <- group
       trace$showlegend <- !group %in% shown && identical(trace$mode, "markers")
@@ -65,7 +65,7 @@ radar_sunburstly <- function(p, width = NULL, height = NULL, ...) {
   }
   w <- plotly::layout(w, yaxis = list(scaleanchor = "x", scaleratio = 1),
                       legend = list(groupclick = "togglegroup",
-                                    title = list(text = "Categories and radar groups")))
+                                    title = list(text = "Categories and radar series")))
   # Prevent category legend clicks while retaining radar toggling. No network
   # callbacks or persistent state are used; this hook runs only in the widget.
   if (!requireNamespace("htmlwidgets", quietly = TRUE)) {

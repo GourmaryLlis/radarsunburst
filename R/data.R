@@ -1,31 +1,46 @@
 #' Summarise records for a radar-sunburst chart
 #'
-#' Count records along a hierarchy and calculate arithmetic means of numeric
-#' metrics within each group. Each input row counts once; rows are not deduplicated
-#' and no weight or percentage column is required.
+#' With no group, each root of the counted hierarchy supplies one radar axis.
+#' Each metric column supplies a series. Records ending early still count.
+#' An explicit group selects the legacy mean-by-group layout.
 #'
-#' @param data A non-empty data frame. Extra columns are ignored.
-#' @param metrics Character vector naming at least three distinct numeric columns.
-#'   Values must be finite and complete.
-#' @param group Single column name identifying radar groups. Character, factor,
-#'   numeric and logical identifiers are accepted, with no missing or blank values.
+#' @param data A non-empty data frame. Each row counts once.
+#' @param metrics Distinct numeric column names. Supply one or more series
+#'   for the root-axis layout, or at least three axes for the legacy layout.
+#'   Values must be finite and complete. In manual mode these columns come
+#'   exclusively from the manual table.
+#' @param group Leave NULL for root axes (at least three observed roots).
+#'   A single column name selects the legacy layout with evenly spaced metric
+#'   axes and one profile per observed group. Missing or blank groups are invalid.
+#' @param stat A string selecting mean (default), median, mode, min, max,
+#'   first, last or manual. Ties for mode use the first observed value.
+#'   First and last follow original row order within a root. Alternatively,
+#'   a function of one numeric vector returning one finite number. The legacy
+#'   group layout supports only the string "mean".
+#' @param manual For stat = "manual", a data frame containing the root field
+#'   exactly once per observed root plus the requested numeric series columns.
+#'   Rows and columns are matched by name. Counts always come from data.
 #' @param hierarchy Character vector of distinct column names, from root to leaf.
 #'   Missing or blank values below the root terminate a branch. Levels cannot be
-#'   skipped. Identifiers accept the same types as `group`.
+#'   skipped. Use character, factor, logical or numeric identifiers.
 #' @param radar_limits Optional finite, increasing numeric vector of length two.
-#'   It must contain all input metric values. By default, the common input range
+#'   It must contain all plotted statistics (all raw values in the legacy layout).
+#'   By default the corresponding range
 #'   is expanded by 5 percent of its span at both ends. A constant value is
 #'   expanded by `max(1, abs(value) * 0.05)` at each end.
 #' @param group_order,root_order Optional character vectors containing each
-#'   observed group or root exactly once. Defaults to first appearance in `data`.
+#'   observed series (legacy group) or root exactly once. Series follow metrics order.
+#'   Roots and legacy groups follow first appearance in `data`.
 #' @param branch_order A named list of character vectors setting child order.
 #'   Names are parent node IDs (see the returned `nodes$id`). Every supplied
 #'   order must contain all observed non-empty children of that parent exactly
 #'   once. Terminated records always reserve the first, unpainted child interval.
 #'
-#' @returns A list of class `radar_sunburst_data` with `radar` (a group-by-metric
+#' @returns A list of class `radar_sunburst_data` with `radar` (a series-by-root or legacy group-by-metric
 #'   matrix), `nodes` (a data frame), `radar_limits`, `metrics`, `group_order`,
-#'   `root_order`, and `n`. Node columns are `id`, `parent_id`, `root_id`, `level`,
+#'   `root_order`, and `n`. The `layout`, `stat`, `hierarchy` and
+#'   named `angles` (radians clockwise from the top) describe the chart.
+#'   Node columns are `id`, `parent_id`, `root_id`, `level`,
 #'   `label`, `path` (a list of complete character paths), `root`, `count`,
 #'   `parent_count`, `root_count`, `total_count`, `parent_proportion`,
 #'   `root_proportion`, `global_proportion`, `start`, and `end` (radians clockwise
@@ -34,43 +49,48 @@
 #'   No files or user-session settings are changed.
 #' @export
 #' @examples
+#' scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
+#'                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
+#' radar_sunburst_data(scores, c("A", "B"), hierarchy = "subject")$radar
 #' d <- data.frame(group = c("A", "A", "B"), category = c("X", "Y", "X"),
 #'                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 #' s <- radar_sunburst_data(d, c("a", "b", "c"), "group", "category")
 #' s$radar
 #' s$nodes[, c("label", "count", "global_proportion")]
-radar_sunburst_data <- function(data, metrics, group, hierarchy,
+radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
                                 radar_limits = NULL, group_order = NULL,
-                                root_order = NULL, branch_order = list()) {
+                                root_order = NULL, branch_order = list(),
+                                stat = "mean", manual = NULL) {
   if (!is.data.frame(data) || !nrow(data)) {
     stop("`data` must be a non-empty data frame.", call. = FALSE)
   }
   if (anyNA(names(data)) || anyDuplicated(names(data)) || any(!nzchar(names(data)))) {
     stop("`data` must have unique, non-empty column names.", call. = FALSE)
   }
-  check_columns(metrics, "metrics", minimum = 3L)
-  check_columns(group, "group", minimum = 1L, maximum = 1L)
+  aligned <- is.null(group)
+  method <- axis_statistic(stat)
+  if (!aligned && (method$name != "mean" || !is.null(manual))) {
+    stop("Omit `group` to use a statistic other than 'mean' or manual values.", call. = FALSE)
+  }
+  check_columns(metrics, "metrics", minimum = if (aligned) 1L else 3L)
+  if (!aligned) check_columns(group, "group", minimum = 1L, maximum = 1L)
   check_columns(hierarchy, "hierarchy", minimum = 1L)
-  missing <- setdiff(c(metrics, group, hierarchy), names(data))
+  if (aligned && length(intersect(metrics, hierarchy))) {
+    stop("`metrics` and `hierarchy` must use separate columns.", call. = FALSE)
+  }
+  needed <- c(if (method$name != "manual") metrics, group, hierarchy)
+  missing <- setdiff(needed, names(data))
   if (length(missing)) {
     stop("`data` is missing columns: ", paste(missing, collapse = ", "), ".",
          call. = FALSE)
   }
-  for (metric in metrics) {
-    values <- data[[metric]]
-    if (!is.numeric(values) || is.complex(values) || !is.null(dim(values))) {
-      stop("Metric `", metric, "` must be a numeric vector.", call. = FALSE)
+  if (method$name != "manual") check_metrics(data, metrics)
+  if (!aligned) {
+    groups <- identifiers(data[[group]], group)
+    if (anyNA(groups) || any(!nzchar(groups))) {
+      stop("Group column `", group, "` contains missing or blank identifiers.",
+           call. = FALSE)
     }
-    bad <- which(!is.finite(values))
-    if (length(bad)) {
-      stop("Metric `", metric, "` has missing or non-finite values at rows: ",
-           paste(utils::head(bad, 8L), collapse = ", "), ".", call. = FALSE)
-    }
-  }
-  groups <- identifiers(data[[group]], group)
-  if (anyNA(groups) || any(!nzchar(groups))) {
-    stop("Group column `", group, "` contains missing or blank identifiers.",
-         call. = FALSE)
   }
   categories <- lapply(hierarchy, function(field) identifiers(data[[field]], field))
   names(categories) <- hierarchy
@@ -89,7 +109,7 @@ radar_sunburst_data <- function(data, metrics, group, hierarchy,
       }
     }
   }
-  group_order <- check_order(group_order, unique(groups), "group_order")
+  group_order <- check_order(group_order, if (aligned) metrics else unique(groups), "group_order")
   root_order <- check_order(root_order, unique(categories[[1L]]), "root_order")
   if (!is.list(branch_order) || (length(branch_order) &&
       (is.null(names(branch_order)) || anyNA(names(branch_order)) ||
@@ -97,7 +117,20 @@ radar_sunburst_data <- function(data, metrics, group, hierarchy,
     stop("`branch_order` must be a list with unique, non-empty parent node IDs as names.",
          call. = FALSE)
   }
-  input_range <- range(unlist(data[metrics], use.names = FALSE))
+  if (aligned) {
+    if (length(root_order) < 3L) {
+      stop("Root axes need at least 3 distinct observed root categories.", call. = FALSE)
+    }
+    radar <- axis_values(data, group_order, root_order, hierarchy[1L],
+                         categories[[1L]], method, manual)
+    input_range <- range(radar)
+  } else {
+    radar <- t(vapply(group_order, function(g) {
+      vapply(data[groups == g, metrics, drop = FALSE], mean, numeric(1L))
+    }, numeric(length(metrics))))
+    dimnames(radar) <- list(group_order, metrics)
+    input_range <- range(unlist(data[metrics], use.names = FALSE))
+  }
   if (is.null(radar_limits)) {
     span <- input_range[2L] - input_range[1L]
     padding <- if (span == 0) max(1, abs(input_range[1L]) * 0.05) else span * 0.05
@@ -110,6 +143,11 @@ radar_sunburst_data <- function(data, metrics, group, hierarchy,
          "provide an explicit range if the automatic range overflows.", call. = FALSE)
   }
   if (any(input_range < radar_limits[1L] | input_range > radar_limits[2L])) {
+    if (aligned) {
+      index <- which(radar < radar_limits[1L] | radar > radar_limits[2L], arr.ind = TRUE)[1L, ]
+      stop("Statistic for metric `", group_order[index[1L]], "`, root `",
+           root_order[index[2L]], "` is outside `radar_limits`.", call. = FALSE)
+    }
     for (metric in metrics) {
       bad <- which(data[[metric]] < radar_limits[1L] | data[[metric]] > radar_limits[2L])
       if (length(bad)) {
@@ -118,10 +156,6 @@ radar_sunburst_data <- function(data, metrics, group, hierarchy,
       }
     }
   }
-  radar <- t(vapply(group_order, function(g) {
-    vapply(data[groups == g, metrics, drop = FALSE], mean, numeric(1L))
-  }, numeric(length(metrics))))
-  dimnames(radar) <- list(group_order, metrics)
   # This collector belongs only to this call; recursion never writes to a caller
   # environment or the user's workspace.
   collector <- new.env(parent = emptyenv())
@@ -176,7 +210,15 @@ radar_sunburst_data <- function(data, metrics, group, hierarchy,
   }
   nodes <- do.call(rbind, collector$nodes)
   rownames(nodes) <- NULL
+  roots <- nodes[nodes$level == 1L, ]
+  angles <- if (aligned) {
+    (roots$start + roots$end) / 2
+  } else {
+    2 * pi * (seq_along(metrics) - 1L) / length(metrics)
+  }
   structure(list(radar = radar, nodes = nodes, radar_limits = unname(radar_limits),
+                 layout = if (aligned) "root" else "group", stat = method$name,
+                 angles = stats::setNames(angles, colnames(radar)),
                  metrics = metrics, hierarchy = hierarchy, group_order = group_order,
                  root_order = root_order, n = nrow(data)), class = "radar_sunburst_data")
 }

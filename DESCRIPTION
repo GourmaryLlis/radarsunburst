@@ -1,15 +1,13 @@
 Package: radarsunburst
 Title: Radar Profiles Surrounded by Counted Hierarchies
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Muyao", "Shen", role = c("aut", "cre", "cph"),
     email = "shenmuyao.bio@gmail.com")
-Description: Compare group means on a radar chart and show how the same
-    records are distributed across a hierarchy in a surrounding sunburst.
-    Each row counts once, including rows whose branches end at different
-    depths. Labels can show proportions relative to the parent, the top-level
-    category or the whole table. A 'ggplot2' component and a standalone
-    plotting function support themes, static export and optional interactive
-    conversion through 'plotly'.
+Description: Compare numeric series along radar axes aligned to the angular
+    midpoints of counted hierarchy sectors. Calculate per-category statistics
+    or supply manual values. Each record counts once, including rows whose
+    branches end at different depths. A 'ggplot2' component and a standalone
+    function support themes, static export and optional 'plotly' conversion.
 License: MIT + file LICENSE
 URL: https://github.com/diamondten8/radarsunburst
 BugReports: https://github.com/diamondten8/radarsunburst/issues

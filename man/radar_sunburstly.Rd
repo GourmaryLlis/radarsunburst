@@ -17,7 +17,7 @@ numbers. When omitted, the containing page controls sizing.}
 argument is managed by this function and must not be supplied here.}
 }
 \value{
-A Plotly HTML widget. Hover shows counted paths and radar means;
+A Plotly HTML widget. Hover shows counted paths and radar statistics;
 clicking a radar-group legend toggles its line, points and fill together.
 Category legend entries are explanatory and do not toggle isolated traces.
 No browser is opened and no file is written. Save explicitly with

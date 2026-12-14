@@ -5,10 +5,10 @@
 \title{Add a radar-sunburst composite to a ggplot}
 \usage{
 geom_radsun(
-  data = NULL,
-  metrics,
-  group,
-  hierarchy,
+  mapping = NULL,
+  metrics = NULL,
+  group = NULL,
+  hierarchy = NULL,
   percent = c("root", "parent", "global", "none"),
   radar_limits = NULL,
   group_order = NULL,
@@ -18,7 +18,7 @@ geom_radsun(
   show_metric_labels = FALSE,
   root_colors = NULL,
   group_colors = NULL,
-  metric_colors = "#E5E7EB",
+  metric_colors = NULL,
   radar_radius = 1,
   metric_ring = NULL,
   sunburst_radii = NULL,
@@ -33,68 +33,74 @@ geom_radsun(
   point_size = 2,
   fill_alpha = 0.04,
   border_width = 0.55,
-  ticks = NULL
+  ticks = NULL,
+  data = NULL,
+  stat = NULL,
+  manual = NULL
 )
 }
 \arguments{
-\item{data}{A data frame, or NULL to use the data supplied to
-\code{ggplot2::ggplot()}. Metrics, group and hierarchy are column-name strings.}
+\item{mapping}{A ggplot2 aes() mapping for metrics, hierarchy and stat.
+Use bare column names or strings, individually or inside c(). An external
+character vector can also be supplied. A local mapping overrides the
+corresponding plot mapping. Do not duplicate a local mapping as an argument.}
 
-\item{metrics}{Character vector naming at least three distinct numeric columns.
-Values must be finite and complete.}
+\item{metrics, hierarchy}{Optional character vectors of column names when
+supplied via aes(). See \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} for their roles.}
 
-\item{group}{Single column name identifying radar groups. Character, factor,
-numeric and logical identifiers are accepted, with no missing or blank values.}
-
-\item{hierarchy}{Character vector of distinct column names, from root to leaf.
-Missing or blank values below the root terminate a branch. Levels cannot be
-skipped. Identifiers accept the same types as \code{group}.}
+\item{group}{Leave NULL for root axes (at least three observed roots).
+A single column name selects the legacy layout with evenly spaced metric
+axes and one profile per observed group. Missing or blank groups are invalid.}
 
 \item{percent}{Label denominator: \code{"root"} (default), \code{"parent"}, \code{"global"},
 or \code{"none"}. Counts are always shown. This does not change sector angles.}
 
 \item{radar_limits}{Optional finite, increasing numeric vector of length two.
-It must contain all input metric values. By default, the common input range
+It must contain all plotted statistics (all raw values in the legacy layout).
+By default the corresponding range
 is expanded by 5 percent of its span at both ends. A constant value is
 expanded by \code{max(1, abs(value) * 0.05)} at each end.}
 
 \item{group_order, root_order}{Optional character vectors containing each
-observed group or root exactly once. Defaults to first appearance in \code{data}.}
+observed series (legacy group) or root exactly once. Series follow metrics order.
+Roots and legacy groups follow first appearance in \code{data}.}
 
 \item{branch_order}{A named list of character vectors setting child order.
 Names are parent node IDs (see the returned \code{nodes$id}). Every supplied
 order must contain all observed non-empty children of that parent exactly
 once. Terminated records always reserve the first, unpainted child interval.}
 
-\item{metric_labels}{Optional character vector, one label per metric, used in
-radar hover information and in the ring when \code{show_metric_labels} is true.}
+\item{metric_labels}{Optional display names in metrics order for the series
+legend and hover. Legacy layout: axis labels.}
 
-\item{show_metric_labels}{Logical scalar. Show names in the metric ring?
-Defaults to false. Requires a non-NULL \code{metric_ring}. Radar hover retains names.}
+\item{show_metric_labels}{Legacy only. Show axis names on a metric ring.}
 
-\item{root_colors, group_colors}{Optional colour vectors, either unnamed in the
-corresponding order or named for every root/group. Defaults use the
-qualitative "Dark 3" palette. Change the fill/colour scales on the returned
-plot to override them using standard ggplot2 scales.}
+\item{root_colors, group_colors}{Optional colours in root or series order,
+or named for every root or series. Root and legacy group defaults use Dark 3.
+In the root layout prefer metric_colors for series.}
 
-\item{metric_colors}{Optional colours for metric-name sectors, independent of
-the root fill scale. Defaults to light grey. Supply one or one per metric.}
+\item{metric_colors}{One colour per series, named by column or in series order.
+Defaults to Dark 2.
+Do not combine with group_colors in the root layout. Legacy layout:
+one or more ring colours, default light grey.}
 
 \item{radar_radius}{Positive radius of the radar. Defaults to 1.}
 
-\item{metric_ring}{Optional increasing length-two numeric vector outside the
-radar. Defaults to NULL, omitting the metric ring entirely. For example,
-\code{c(1.06, 1.55)} adds a ring when \code{radar_radius} is 1.}
+\item{metric_ring}{Legacy only. Two increasing radii outside the radar
+for a separate axis-name ring. The root layout already has an axis ring.}
 
-\item{sunburst_radii}{Increasing vector with one more entry than hierarchy
-levels, outside \code{metric_ring}. Defaults to equally thick rings of width 0.55.}
+\item{sunburst_radii}{Positive increasing boundaries, one more than the
+number of levels. In the root layout the first must equal radar_radius.
+The legacy layout starts outside the radar and optional metric ring.
+Defaults to rings of width 0.55.}
 
 \item{label_size, metric_label_size}{Text sizes in millimetres for hierarchy and
-metric labels. Long labels are reduced to fit, then hidden below \code{min_label_size}.}
+legacy metric labels. Long labels are reduced to fit, then hidden below \code{min_label_size}.}
 
 \item{min_label_size}{Minimum readable label size in millimetres.}
 
-\item{label_colour, metric_label_colour}{Colours of hierarchy and metric labels.}
+\item{label_colour, metric_label_colour}{Colours of hierarchy labels and
+radar ticks (also legacy metric labels).}
 
 \item{label_angle}{Clockwise text rotation in degrees, between -90 and 90.
 The default is horizontal, which also converts reliably with ggplotly.
@@ -115,6 +121,16 @@ Defaults to the lower limit and pretty interior ticks. The actual lower
 bound is labelled at the centre, not an implicit zero. Automatic ticks too
 close together are omitted to keep the centre readable; explicit ticks are
 retained.}
+
+\item{data}{A data frame, or NULL to use the data supplied to
+\code{ggplot2::ggplot()}. Explicit data take priority.}
+
+\item{stat}{An optional statistic as in \code{\link[=radar_sunburst_data]{radar_sunburst_data()}}. Defaults
+to the mapped statistic or "mean".}
+
+\item{manual}{For stat = "manual", a data frame containing the root field
+exactly once per observed root plus the requested numeric series columns.
+Rows and columns are matched by name. Counts always come from data.}
 }
 \value{
 An addable \code{radsun_layer} specification. Adding it to a ggplot
@@ -129,10 +145,12 @@ fixed Cartesian coordinates. It does not add a theme. Use
 \code{\link[=radar_sunburst]{radar_sunburst()}} for the same chart with a default theme in one call.
 }
 \details{
-This component computes its own x/y positions and colour groups; it does not
-inherit the parent plot's \code{aes()} mappings. Supply column names through
-\code{metrics}, \code{group} and \code{hierarchy} instead. Data are resolved and validated
-when the component is added to a plot, not when its specification is created.
+The first hierarchy level also labels the radar axes. Each axis is on
+the angular bisector of its sector. One or more numeric columns define lines.
+The three special mappings are consumed when the component is added.
+Generated layers calculate their own positions and ignore parent x/y mappings.
+Use literal statistic names such as \code{"median"} or a function.
+For the legacy grouped layout use explicit column-name arguments.
 
 Existing layers, plot data, titles and themes are preserved. The component
 supplies fill, colour and size scales and fixed coordinates; add replacement
@@ -143,6 +161,11 @@ this interface's scope. Additional annotations use the generated Cartesian
 coordinates, not the original metric units.
 }
 \examples{
+scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
+                     A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
+ggplot2::ggplot(scores, ggplot2::aes(metrics = c(A, B),
+    hierarchy = subject, stat = "median")) +
+  geom_radsun(radar_limits = c(0, 100)) + theme_radar_sunburst()
 d <- data.frame(g = c("A", "A", "B"), category = c("X", "Y", "X"),
                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 p <- ggplot2::ggplot(d) +

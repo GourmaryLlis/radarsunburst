@@ -1,3 +1,7 @@
+# Historical draft for 0.1.0 only
+
+Do not use these results for 0.2.0. See RELEASE-STATUS.md.
+
 ## First submission
 
 radarsunburst 0.1.0 combines group means on a radar chart with counts

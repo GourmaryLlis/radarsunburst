@@ -9,9 +9,8 @@ CRAN check reports and review requests. A successful check is not CRAN acceptanc
    `docs/QUICKSTART-zh.md` is the Chinese introduction. `docs/GUIDE-zh.md`
    and `docs/radarsunburst-guide-zh.pdf` explain mappings, both plotting
    interfaces, all five public functions and manual acceptance steps.
-2. Confirm the final figures. The requested 0.1.0 default omits the
-   entire grey metric ring; radar hover retains metric names. Explicit ring
-   radii and `show_metric_labels = TRUE` restore a labelled ring when wanted.
+2. Confirm the aligned series chart and the legacy grouped examples.
+   Review the positions of axes at the root-sector midpoints and check manual values.
 3. Review `RELEASE-STATUS.md` and every NOTE in the actual check logs. Do not
    upload a tarball if ERRORs, WARNINGs or unexplained NOTEs remain.
 4. Submit the exact recorded tarball, not a newly rebuilt file. Compare its
@@ -65,11 +64,9 @@ distributed in the CRAN source package.
 After installation, `tools/installed-smoke.R` checks five exports and both
 interfaces in a fresh session. `tools/manual-acceptance.R` runs the five-row
 teaching exercise; the maintainer must still inspect static and browser output.
-The Chinese PDF is rendered with `python tools/build_guide.py` using reportlab
-and the documented fonts. Rebuild it after editing `docs/GUIDE-zh.md`, render
-and inspect all pages, then copy the final PDF from `output/pdf/` to its tracked
-`docs/radarsunburst-guide-zh.pdf` location. Both locations are excluded from the
-CRAN tarball. Keep the complete 2026-10-09 source book as a historical local copy.
+The current Chinese guide is tracked in docs/. The original 0.1 generator
+in tools/build_guide.py describes the legacy workflow. See docs/history for
+the archived grouped guide.
 
 ## After acceptance
 

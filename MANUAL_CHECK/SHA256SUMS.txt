@@ -1,1 +1,1 @@
-8c69626418b25955483ee34860866da1677f3e175273de5f4187c24df8ba3007  radarsunburst_0.1.0.tar.gz
+ce21ba8ee2beca44910f0bff46a1e47e5ae996fef9acbb75666463257bec4ec4  radarsunburst_0.2.0.tar.gz

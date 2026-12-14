@@ -1,3 +1,14 @@
+# radarsunburst 0.2.0
+
+* Omit `group` for one series per metric column and one axis per root sector.
+  Axes, grid and vertices follow the midpoints of counted arcs. The root
+  ring touches the radar. Specify at least three observed roots.
+* Map `metrics`, `hierarchy` and `stat` with plot or component `aes()`.
+  Explicit column-name arguments are still supported.
+* Choose mean, median, mode, min, max, first, last, a scalar function or a
+  manual root-by-series table. Expose angles and statistic in the summary.
+* Retain the version 0.1 layout for explicit `group` calls.
+
 # radarsunburst 0.1.0
 
 * Add `geom_radsun()` for `ggplot(data) + geom_radsun(...)` composition, with
