@@ -64,7 +64,12 @@ distributed in the CRAN source package.
 After installation, `tools/installed-smoke.R` checks five exports and both
 interfaces in a fresh session. `tools/manual-acceptance.R` runs the five-row
 teaching exercise; the maintainer must still inspect static and browser output.
-The current Chinese guide is tracked in docs/. The original 0.1 generator
+The current Chinese guide is tracked in docs/. From the repository root
+run `Rscript --vanilla tools/aligned-figures.R` (pkgload and ragg), then
+`python tools/build_aligned_guide.py` (ReportLab on Windows). Inspect the
+rendered pages in output/pdf/aligned before copying radarsunburst-guide-zh.pdf
+to docs/. The matching teaching data and runnable R script live in docs/lesson/.
+ The original 0.1 generator
 in tools/build_guide.py describes the legacy workflow. See docs/history for
 the archived grouped guide.
 

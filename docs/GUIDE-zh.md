@@ -1,6 +1,6 @@
 # radarsunburst 0.2.0 使用说明
 
-[从 4 行数据开始](QUICKSTART-zh.md) · [带图讲义](radarsunburst-guide-zh.pdf)
+[从 4 行数据开始](QUICKSTART-zh.md) · [带图讲义](radarsunburst-guide-zh.pdf) · [完整 R 代码](lesson/aligned-example.R) · [10 行 CSV](lesson/items.csv)
 
 ## 为什么让第一层决定轴
 
