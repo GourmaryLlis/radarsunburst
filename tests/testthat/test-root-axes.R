@@ -28,6 +28,9 @@ test_that("root counts determine actual spokes, grid, series points and ring rad
   axes <- get_data("GeomSegment")
   expect_equal(axes$xend, 2 * sin(a))
   expect_equal(axes$yend, 2 * cos(a))
+  ticks <- Filter(function(l) identical(l$aes_params$hjust, 0), layers)[[1L]]$data
+  expect_lt(max(ticks$y), 2)
+  expect_equal(ticks$y[1:2], c(0, 1))
   grid <- get_data("GeomPath")
   expect_equal(grid$x[grid$id == 3], 2 * sin(a[c(1:4, 1)]))
   point <- get_data("GeomPoint")

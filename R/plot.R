@@ -296,9 +296,16 @@ radsun_components <- function(data, metrics, group = NULL, hierarchy,
     ggplot2::scale_colour_manual(values = group_colors, breaks = s$group_order,
                                  labels = series_labels,
                                  name = if (aligned) "Series" else "Radar groups", drop = FALSE)))
-  tick_text <- data.frame(x = radar_radius * 0.035, y = radius(ticks),
-                           label = format_number(ticks), tooltip = "")
   outer <- utils::tail(sunburst_radii, 1L) * 1.07
+  tick_y <- radius(ticks)
+  if (aligned) {
+    # The upper tick now touches a coloured sector. Inset the text only,
+    # leaving grid vertices, spokes and observations at the exact radius.
+    inset <- min(0.08 * radar_radius, 2.5 * 2 * outer / 180)
+    tick_y <- pmin(tick_y, radar_radius - inset)
+  }
+  tick_text <- data.frame(x = radar_radius * 0.035, y = tick_y,
+                           label = format_number(ticks), tooltip = "")
   p <- c(p, list(radsun_geom(ggplot2::geom_text, tick_text, ggplot2::aes(label = .data$label),
                                colour = metric_label_colour, family = label_family,
                                size = 2.5, hjust = 0, show.legend = FALSE),
