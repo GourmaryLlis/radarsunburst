@@ -1,6 +1,6 @@
 Package: radarsunburst
 Title: Radar Profiles Surrounded by Counted Hierarchies
-Version: 0.3.0
+Version: 0.4.0
 Authors@R: person("Muyao", "Shen", role = c("aut", "cre", "cph"),
     email = "shenmuyao.bio@gmail.com")
 Description: Compare numeric series along radar axes aligned to the angular

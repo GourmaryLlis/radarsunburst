@@ -29,8 +29,8 @@
 radar_sunburst <- function(data, metrics = NULL, group = NULL, hierarchy, ...,
                            theme = theme_radar_sunburst()) {
   if (!inherits(theme, "theme")) stop("`theme` must be a ggplot2 theme.", call. = FALSE)
-  ggplot2::ggplot() + geom_radsun(data = data, metrics = metrics, group = group,
-                                  hierarchy = hierarchy, ...) + theme
+  ggplot2::ggplot() + theme + geom_radsun(data = data, metrics = metrics, group = group,
+                                  hierarchy = hierarchy, ...)
 }
 
 # Parameter defaults live only in geom_radsun().
@@ -39,6 +39,8 @@ radsun_components <- function(params, summary = NULL) {
     args <- c(names(formals(radar_sunburst_data)), "rules")
     summary <- do.call(compute_summary, params[args])
   }
+  params <- style_params(params, summary)
+  params$style_defaults$explicit <- params$explicit
   if (!is.null(params$percent)) params$label_format <- params$percent
   if (!is.null(params$root_colors)) params$blocks_colors <- params$root_colors
   args <- setdiff(names(formals(render_chart)), "s")
@@ -50,13 +52,17 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                          label_size, metric_label_size, min_label_size, label_colour,
                          metric_label_colour, label_angle, label_family, line_width, point_size,
                          fill_alpha, border_width, ticks, radar_gap, label_format, label_face,
-                         label_lineheight, label_hjust, label_vjust, margin, border_colour, rules) {
+                         label_lineheight, label_hjust, label_vjust, margin, border_colour, rules,
+                         polar_grid, style_defaults) {
+  z <- style_defaults
+  polar_grid <- match.arg(polar_grid, c("auto", "arc", "full"))
   metrics <- s$metrics
   hierarchy <- s$hierarchy
   aligned <- s$layout == "root"
   pure <- s$stat == "echofalse"
   if (is.null(label_format)) label_format <- if (aligned) "name" else "root"
   percent <- match.arg(label_format, c("name", "none", "root", "parent", "global"))
+  if (polar_grid == "auto" && !is.null(z$polar_grid)) polar_grid <- z$polar_grid
   positive_scalar(radar_gap, "radar_gap", zero = TRUE)
   positive_scalar(label_lineheight, "label_lineheight")
   validate_colors(border_colour, "border_colour", scalar = TRUE)
@@ -170,6 +176,12 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                       size = label_size, family = label_family, fontface = label_face,
                       hjust = label_hjust, vjust = label_vjust, angle = label_angle,
                       lineheight = label_lineheight, color = label_colour, alpha = 1)
+  if (!is.null(z$fade)) {
+    if (!"label_size" %in% z$explicit) nodes$size[nodes$level > 1] <- label_size * .92
+    if (!"label_face" %in% z$explicit) {
+      nodes$fontface[nodes$level > 1] <- "plain"
+    }
+  }
   nodes <- style_nodes(nodes, rules$nodes)
   shapes <- lapply(seq_len(nrow(nodes)), function(i) {
     xy <- annular_sector(nodes$start[i], nodes$end[i],
@@ -187,15 +199,21 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   edge <- if (plain && border_width > 0) border_colour else NA
   fixed <- !is.na(nodes$fill)
   if (any(!fixed)) {
-    p <- list(radsun_geom("blocks", ggplot2::geom_polygon, do.call(rbind, shapes[!fixed]),
-      ggplot2::aes(group = .data$id, fill = .data$root), colour = edge, linewidth = border_width))
+    depth <- if (is.null(z$fade)) rep(1L, nrow(nodes)) else nodes$level
+    groups <- split(which(!fixed), depth[!fixed])
+    p <- unname(lapply(groups, function(idx) {
+      opacity <- if (is.null(z$fade)) 1 else max(.45, 1 - z$fade * (depth[idx[1]] - 1))
+      radsun_geom("blocks", ggplot2::geom_polygon, do.call(rbind, shapes[idx]),
+        ggplot2::aes(group = .data$id, fill = .data$root), colour = edge, linewidth = border_width,
+        alpha = opacity, show.legend = if (depth[idx[1]] == min(depth[!fixed])) NA else FALSE)
+    }))
   }
   if (any(fixed)) {
     p <- c(p, fixed_layers("blocks", ggplot2::geom_polygon, do.call(rbind, shapes[fixed]),
       ggplot2::aes(group = .data$id), "fill", colour = edge, linewidth = border_width))
   }
   p <- c(p, list(ggplot2::scale_fill_manual(values = blocks_colors, breaks = s$root_order,
-                                            name = "Categories", drop = FALSE)))
+                                            name = ggplot2::waiver(), drop = FALSE)))
   if (!plain && any(nodes$margin != "none")) {
     edges <- do.call(rbind, lapply(seq_along(shapes), function(i) {
       sector_border(shapes[[i]], nodes[i, ])
@@ -242,17 +260,29 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     }
     closed <- c(seq_along(angles), if (circle) 1L)
     radius <- function(x) radar_radius * (x - lim[1L]) / diff(lim)
-    grid <- do.call(rbind, lapply(seq_along(ticks), function(i) {
-      data.frame(x = radius(ticks[i]) * sin(angles[closed]),
-                 y = radius(ticks[i]) * cos(angles[closed]), id = i, tooltip = "")
+    curved <- !circle || polar_grid != "auto"
+    extent <- if (polar_grid == "full") pi else s$span / 2
+    theta <- if (curved) seq(-extent, extent, length.out = 241L) else angles[closed]
+    grid_ticks <- if (curved) unique(c(ticks, lim[2L])) else ticks
+    grid <- do.call(rbind, lapply(seq_along(grid_ticks), function(i) {
+      data.frame(x = radius(grid_ticks[i]) * sin(theta), y = radius(grid_ticks[i]) * cos(theta),
+                 id = i, tooltip = "")
     }))
     axes <- data.frame(x = 0, y = 0, xend = radar_radius * sin(angles),
-                        yend = radar_radius * cos(angles), tooltip = "")
+                       yend = radar_radius * cos(angles), tooltip = "")
     p <- c(p, list(radsun_geom("grid", ggplot2::geom_path, grid, ggplot2::aes(group = .data$id),
-                                colour = "#B6B7BC", linewidth = 0.25, show.legend = FALSE),
+                                colour = z$grid_colour, linewidth = z$grid_width, show.legend = FALSE),
       radsun_geom("axes", ggplot2::geom_segment, axes,
         ggplot2::aes(xend = .data$xend, yend = .data$yend),
-        colour = "#CDCDD1", linewidth = 0.25, show.legend = FALSE)))
+        colour = z$axis_colour, linewidth = z$axis_width, show.legend = FALSE)))
+    if (!circle) {
+      edges <- c(-1, 1) * s$span / 2
+      frame <- data.frame(x = 0, y = 0, xend = radar_radius * sin(edges),
+                          yend = radar_radius * cos(edges), tooltip = "")
+      p <- c(p, list(radsun_geom("boundaries", ggplot2::geom_segment, frame,
+        ggplot2::aes(xend = .data$xend, yend = .data$yend), colour = z$axis_colour,
+        linewidth = z$axis_width, show.legend = FALSE)))
+    }
     radar_points <- do.call(rbind, lapply(seq_along(s$group_order), function(i) {
       r <- radius(s$radar[i, ])
       data.frame(x = r * sin(angles), y = r * cos(angles),
@@ -299,27 +329,45 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                            size = point_size),
       ggplot2::scale_colour_manual(values = group_colors, breaks = s$group_order,
                                    labels = series_labels,
-                                   name = if (aligned) "Series" else "Radar groups", drop = FALSE)))
+                                   name = ggplot2::waiver(), drop = FALSE)))
     tick_y <- radius(ticks)
-    if (aligned) {
+    if (aligned && circle) {
       # The upper tick now touches a coloured sector. Inset the text only,
       # leaving grid vertices, spokes and observations at the exact radius.
       inset <- min(0.08 * radar_radius, 2.5 * 2 * outer / 180)
       tick_y <- pmin(tick_y, radar_radius - inset)
     }
-    spoke <- if (circle) 0 else angles[which.min(abs(angles))]
+    spoke <- if (circle) 0 else -s$span / 2
     tick_text <- data.frame(x = tick_y * sin(spoke) + radar_radius * 0.035, y = tick_y * cos(spoke),
                              label = format_number(ticks), tooltip = "")
+    if (!circle) {
+      tick_text$x <- tick_y * sin(spoke) - .047 * outer * cos(spoke)
+      tick_text$y <- tick_y * cos(spoke) + .047 * outer * sin(spoke)
+    }
     p <- c(p, list(radsun_geom("ticks", ggplot2::geom_text, tick_text, ggplot2::aes(label = .data$label),
                                  colour = metric_label_colour, family = label_family,
-                                 size = 2.5, hjust = 0, show.legend = FALSE)))
+                                 size = z$tick_size, hjust = if (circle) 0 else .5, show.legend = FALSE)))
   }
   width <- if (circle) outer else outer * sin(s$span / 2)
+  lower <- if (circle) -outer else -0.10 * outer
+  if (polar_grid == "full" && nrow(s$radar)) {
+    width <- max(width, radar_radius * 1.07)
+    lower <- min(lower, -1.07 * radar_radius)
+  }
+  if (!circle) width <- width + .06 * outer
   p <- c(p, list(ggplot2::scale_size_identity(),
     ggplot2::coord_fixed(xlim = c(-width, width),
-                         ylim = c(if (circle) -outer else -0.05 * outer, outer),
+                         ylim = c(lower, outer),
                          expand = FALSE, clip = "off"),
-    ggplot2::labs(x = NULL, y = NULL)))
+    ggplot2::labs(x = NULL, y = NULL, fill = "Categories")))
+  if (nrow(s$radar)) {
+    p <- c(p, list(ggplot2::labs(colour = if (aligned) "Series" else "Radar groups")))
+  }
+  for (component in p) {
+    if (inherits(component, "ScaleDiscrete") || inherits(component, "Coord")) {
+      component$radsun_default <- TRUE
+    }
+  }
   list(components = p, summary = s)
 }
 

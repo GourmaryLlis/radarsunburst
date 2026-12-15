@@ -1,3 +1,10 @@
+# radarsunburst 0.4.0
+
+* Add reusable paper, night and report ggplot2 themes for all chart layers.
+* Keep the two discrete legends and accept custom titles through labs().
+* Complete open polar grids with concentric arcs and radial boundaries.
+  Set polar_grid = "full" to show entire reference circles.
+
 # radarsunburst 0.3.0
 
 * Add open profiles, empty centres, pure sunbursts and explicit angular rules.

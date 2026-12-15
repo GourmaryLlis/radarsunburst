@@ -16,6 +16,10 @@
 #'   line spacing, horizontal and vertical justification.
 #' @param margin,border_colour Global sector edge preset (see [sunburst_color_manual()])
 #'   and colour.
+#' @param polar_grid "auto" uses the theme grid for circles and complete
+#'   arcs for open styles. "arc" follows the entire angular domain, including
+#'   both edges. "full" keeps 360-degree reference circles visible even when
+#'   the data occupy only a semicircle or fan.
 #' @param radar_gap Non-negative space after the aligned radar boundary.
 #' @param metric_labels Optional display names in metrics order for the series
 #'   legend and hover. Legacy layout: axis labels.
@@ -120,7 +124,7 @@ geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy 
                         label_face = "bold", label_lineheight = 1.2,
                         label_hjust = 0.5, label_vjust = 0.5,
                         margin = "all", border_colour = "white",
-                        percent = NULL, root_colors = NULL) {
+                        percent = NULL, root_colors = NULL, polar_grid = "auto") {
   # Preserve geom_radsun(d, metrics, group, hierarchy) from version 0.1.
   if (is.data.frame(mapping) && is.null(data)) {
     data <- mapping
@@ -131,6 +135,7 @@ geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy 
     stop("`mapping` must be created with ggplot2::aes().", call. = FALSE)
   }
   params <- mget(names(formals(geom_radsun)), envir = environment(), inherits = FALSE)
+  params$explicit <- names(match.call())[-1L]
   structure(list(params = params), class = "radsun_layer")
 }
 
@@ -154,6 +159,8 @@ ggplot_add.radsun_layer <- function(object, plot, object_name = NULL, ...) {
     plot$mapping <- plot$mapping[setdiff(names(plot$mapping), special)]
   }
   params$rules <- list()
+  params$style_defaults <- attr(plot, "radsun_style")
+  if (is.null(params$style_defaults)) params$style_defaults <- radsun_style("classic")
   compiled <- radsun_components(params)
   plot <- plot + compiled$components
   attr(plot, "radsun_params") <- params

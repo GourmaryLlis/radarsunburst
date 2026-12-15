@@ -57,15 +57,29 @@ ggplot_add.radsun_rule <- function(object, plot, object_name = NULL, ...) {
     key <- if (length(object$path)) path_id(object$path) else "ROOT"
     params$rules[[type]][[key]] <- object$value
   }
-  compiled <- radsun_components(params, if (type == "nodes") summary)
+  refresh_radsun(plot, params, if (type == "nodes") summary)
+}
+
+refresh_radsun <- function(plot, params, summary) {
+  compiled <- radsun_components(params, summary)
   # Preserve neighbouring layers, scales, user themes and annotations.
   idx <- radsun_extract(plot, "layers")$index
   generated <- Filter(function(x) inherits(x, "Layer"), compiled$components)
   plot$layers <- append(plot$layers[-idx], generated, after = min(idx) - 1L)
-  if (is.null(plot$scales$get_scales("colour")) && nrow(compiled$summary$radar)) {
-    scale <- Filter(function(x) inherits(x, "Scale") && "colour" %in% x$aesthetics,
-                    compiled$components)
-    plot <- plot + scale
+  # Only refresh scales supplied by the component. Preserve external scales.
+  for (component in compiled$components) {
+    if (inherits(component, "Scale") && isTRUE(component$radsun_default)) {
+      i <- which(plot$scales$find(component$aesthetics[1L]))
+      if (!length(i)) {
+        plot <- plot + component
+        if (is.null(plot$labels$colour)) plot <- plot + ggplot2::labs(colour = "Series")
+      } else if (isTRUE(plot$scales$scales[[i]]$radsun_default)) {
+        plot$scales$scales[[i]] <- component
+      }
+    }
+    if (inherits(component, "Coord") && isTRUE(plot$coordinates$radsun_default)) {
+      plot$coordinates <- component
+    }
   }
   attr(plot, "radsun_params") <- params
   attr(plot, "radar_sunburst_summary") <- compiled$summary

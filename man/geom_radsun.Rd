@@ -48,7 +48,8 @@ geom_radsun(
   margin = "all",
   border_colour = "white",
   percent = NULL,
-  root_colors = NULL
+  root_colors = NULL,
+  polar_grid = "auto"
 )
 }
 \arguments{
@@ -160,6 +161,11 @@ line spacing, horizontal and vertical justification.}
 and colour.}
 
 \item{percent, root_colors}{Compatibility aliases for label_format and blocks_colors.}
+
+\item{polar_grid}{"auto" uses the theme grid for circles and complete
+arcs for open styles. "arc" follows the entire angular domain, including
+both edges. "full" keeps 360-degree reference circles visible even when
+the data occupy only a semicircle or fan.}
 }
 \value{
 An addable \code{radsun_layer} specification. Adding it to a ggplot

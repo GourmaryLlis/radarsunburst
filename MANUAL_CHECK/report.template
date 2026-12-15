@@ -22,7 +22,7 @@ img,textarea{width:100%;border:1px solid #d5e0df}textarea{padding:12px;font:inhe
 </pre>
 <nav><a href="summary.txt">摘要</a><a href="contents.txt">包内文件</a><a href="exercise/charts.log">均值与计数</a><a href="exercise/smoke.log">新会话</a><a href="01-basic/radarsunburst.Rcheck/00check.log">普通检查</a><a href="02-strict/radarsunburst.Rcheck/00check.log">严格检查</a><a href="03-devel/radarsunburst.Rcheck/00check.log">开发版</a></nav>
 <p><small>未执行的步骤没有对应文件。失败时先看该步骤的 console.log 或 exercise 下的日志。日志能说明程序运行情况，图形和署名还需要你自己确认。</small></p>
-<h2>先看 0.3.0 的对齐图</h2>
+<h2>先看 0.4.0 的对齐图</h2>
 <a href="exercise/aligned.html"><img src="exercise/aligned.png" alt="查看对齐图"></a>
 <p>四科各有 4、3、2、1 条记录。四根轴顺时针指向 0°、126°、216°、270°。A 的美术为 70。下面的分组图用于核对旧版兼容性。</p>
 <h2>01　核对自动检查</h2>

@@ -1,6 +1,6 @@
 # 从一张评分表到雷达旭日图
 
-0.3.0 中，每行代表一个考核项目。要同时看项目分布和两组表现，就把学科放在第一层，把两组分数放在两列。
+0.4.0 中，每行代表一个考核项目。要同时看项目分布和两组表现，就把学科放在第一层，把两组分数放在两列。
 
 ```r
 library(ggplot2)
@@ -92,3 +92,15 @@ if (requireNamespace("plotly", quietly = TRUE))
 | 6 | vertical | 沿半径的两条直边 |
 
 [可运行的评分例子](lesson/aligned-example.R) · [0.2.0 历史讲义，手工分数写法已更新](radarsunburst-guide-zh.pdf)
+
+## 直接给同一张图换专用主题
+
+```r
+p + theme_radsun_paper()
+p + theme_radsun_night()
+p + theme_radsun_report() + theme(legend.position = "right")
+p + theme_radsun_paper(grid_colour = "#A6BBC6", axis_width = .35) +
+  labs(fill = "科目", colour = "班级")
+```
+
+图例中的色块对应第一圈，线和点对应指标列。主题还控制扇块深浅、标签、雷达网格、轴线和内外间距。手动设置的参数优先。半圆和扇形默认补齐两侧边界和完整弧线，在 geom_radsun() 中设 polar_grid = "full" 可保留整套 360° 参考圆。两种情况下数据线均保持开放。

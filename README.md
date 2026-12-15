@@ -1,8 +1,34 @@
 # radarsunburst
 
-**Development version 0.3.0.** Compare numeric series against the same
+**Development version 0.4.0.** Compare numeric series against the same
 categories that make up a counted sunburst. Each first-ring sector is a
 radar axis. The axis points at the arc midpoint, even with unequal counts.
+
+## Switch themes on the same plot
+
+```r
+library(ggplot2)
+library(radarsunburst)
+d <- data.frame(subject = rep(LETTERS[1:5], 2), topic = rep(c("I", "II"), each = 5),
+                A = c(70, 50, 90, 60, 75, 80, 55, 85, 72, 90),
+                B = c(40, 75, 82, 90, 60, 50, 82, 60, 82, 70))
+base <- ggplot(d, aes(metrics = c(A, B), hierarchy = c(subject, topic)))
+p <- base + geom_radsun(radar_limits = c(0, 100)) +
+  labs(colour = "Class", fill = "Subject")
+p + theme_radsun_paper()
+p + theme_radsun_night()
+p + theme_radsun_report() + theme(legend.position = "right")
+base + geom_radsun(style = "semicircle", radar_limits = c(0, 100)) +
+  theme_radsun_paper()
+base + geom_radsun(style = "fan", polar_grid = "full") + theme_radsun_night()
+```
+
+Presets control sector shades, gap, labels, radar lines, points, fills,
+grid and legend styling. Explicit geom arguments, manual path overrides and
+replacement scales take precedence. Open plots draw concentric arcs to both
+boundaries. Set `polar_grid = "full"` to show the full reference circles
+without closing the data line. The classic preset preserves the original
+polygon grid for circular plots.
 
 ## A ten-item assessment
 
@@ -96,7 +122,7 @@ radsun_extract(b, "points")
 Run in R after building the package (replace the filename with its actual path):
 
 ```r
-install.packages("radarsunburst_0.3.0.tar.gz", repos = NULL, type = "source")
+install.packages("radarsunburst_0.4.0.tar.gz", repos = NULL, type = "source")
 ```
 
 Installation of development tools and optional dependencies is a separate user

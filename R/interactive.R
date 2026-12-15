@@ -57,7 +57,8 @@ radar_sunburstly <- function(p, width = NULL, height = NULL, ..., text = NULL) {
       group <- sub("<br>.*$", "", sub("^Radar (group|series): ", "", useful[1L]))
       trace$legendgroup <- paste0("radar:", group)
       trace$name <- group
-      trace$showlegend <- !group %in% shown && identical(trace$mode, "markers")
+      # Plotly can combine the point and line layers into lines+markers.
+      trace$showlegend <- !group %in% shown && any(grepl("markers", trace$mode, fixed = TRUE))
       if (isTRUE(trace$showlegend)) shown <- c(shown, group)
     } else if (any(startsWith(useful, "Category path: "))) {
       root <- sub(".*<br>Root category: ([^<]*)<br>.*", "\\1", useful[1L])

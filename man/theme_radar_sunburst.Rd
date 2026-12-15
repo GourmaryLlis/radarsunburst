@@ -2,29 +2,56 @@
 % Please edit documentation in R/theme.R
 \name{theme_radar_sunburst}
 \alias{theme_radar_sunburst}
-\title{A theme for radar-sunburst charts}
+\alias{theme_radsun_paper}
+\alias{theme_radsun_night}
+\alias{theme_radsun_report}
+\title{Themes for radar profiles and hierarchy rings}
 \usage{
-theme_radar_sunburst(base_size = 11, base_family = "", preset = "classic")
+theme_radar_sunburst(
+  base_size = 11,
+  base_family = "",
+  preset = "classic",
+  grid_colour = NULL,
+  axis_colour = NULL,
+  grid_width = NULL,
+  axis_width = NULL
+)
+
+theme_radsun_paper(...)
+
+theme_radsun_night(...)
+
+theme_radsun_report(...)
 }
 \arguments{
 \item{base_size}{Base font size in points.}
 
-\item{base_family}{Font family for theme text, such as titles and legends.}
+\item{base_family}{Font family for plot and geometry text.}
 
-\item{preset}{"classic" keeps the compact right legend. "paper" uses
-warm paper and a bottom legend. "night" uses a dark canvas. "report"
-uses a left-aligned title and a top legend. Layer colours and gap
-remain configurable in geom_radsun().}
+\item{preset}{"classic" retains the initial appearance. "paper" uses
+pale rings and fine circular guides. "night" uses high contrast on a
+dark background. "report" uses stronger boundaries and a polygon grid
+for full circles. Open plots always span both angular boundaries.}
+
+\item{grid_colour, axis_colour}{Optional colours for radar rings and spokes.}
+
+\item{grid_width, axis_width}{Optional non-negative line widths, in mm.}
+
+\item{...}{Additional arguments passed to theme_radar_sunburst().}
 }
 \value{
-A ggplot2 theme. Geometry labels are controlled by the label arguments
-of \code{\link[=radar_sunburst]{radar_sunburst()}}, independently of the theme.
+A ggplot2 theme. Add with \code{+} to apply the geometry settings.
 }
 \description{
-A void theme with a right-hand legend, modest margins and a white background.
-Standard themes can replace this theme; axis/grid decorations reintroduced by
-those themes are ordinary Cartesian decorations, not additional radar axes.
+These ggplot2 themes style both the normal plot furniture and the generated
+radar grid, spokes, series, rings and labels. Add them before or after
+\code{\link[=geom_radsun]{geom_radsun()}}. A new preset replaces the previous preset. Explicit
+layer arguments, manual path overrides and user scales take priority.
 }
 \examples{
-theme_radar_sunburst(base_size = 12)
+d <- data.frame(key = c("A","B","C"), x = 1:3)
+p <- radar_sunburst(d, "x", hierarchy = "key")
+p + theme_radsun_paper()
+p + theme_radsun_night(grid_colour = "#52738A")
+p + theme_radsun_report() + ggplot2::theme(legend.position = "right")
 }
