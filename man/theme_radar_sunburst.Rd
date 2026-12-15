@@ -4,12 +4,17 @@
 \alias{theme_radar_sunburst}
 \title{A theme for radar-sunburst charts}
 \usage{
-theme_radar_sunburst(base_size = 11, base_family = "")
+theme_radar_sunburst(base_size = 11, base_family = "", preset = "classic")
 }
 \arguments{
 \item{base_size}{Base font size in points.}
 
 \item{base_family}{Font family for theme text, such as titles and legends.}
+
+\item{preset}{"classic" keeps the compact right legend. "paper" uses
+warm paper and a bottom legend. "night" uses a dark canvas. "report"
+uses a left-aligned title and a top legend. Layer colours and gap
+remain configurable in geom_radsun().}
 }
 \value{
 A ggplot2 theme. Geometry labels are controlled by the label arguments

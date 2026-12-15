@@ -1,6 +1,6 @@
-# radarsunburst 0.2.0 | 一张考核表怎样决定两条雷达线和三层旭日图
+# radarsunburst 0.3.0 | 一张考核表怎样决定两条雷达线和三层旭日图
 # 在项目根目录执行 source("docs/lesson/aligned-example.R", encoding = "UTF-8")
-# 也可在已安装 0.2.0 的环境中直接执行。使用虚构考核项目。
+# 也可在已安装 0.3.0 的环境中直接执行。使用虚构考核项目。
 # ---- setup
 library(ggplot2)
 root <- if (file.exists("R/geom-radsun.R")) "." else "../.."
@@ -26,14 +26,14 @@ p0 <- ggplot(d, aes(
   hierarchy = c(subject, topic, item),
   metrics = c(A, B), stat = "mean"
 )) +
-  geom_radsun(percent = "global", radar_limits = c(0, 100)) +
+  geom_radsun(label_format = "global", radar_limits = c(0, 100)) +
   theme_radar_sunburst()
 # ---- layer
 p1 <- ggplot(d) +
   geom_radsun(
     aes(hierarchy = c(subject, topic, item),
         metrics = c(A, B), stat = "mean"),
-    percent = "global", radar_limits = c(0, 100)
+    label_format = "global", radar_limits = c(0, 100)
   ) + theme_radar_sunburst()
 # ---- summary
 m <- c("A", "B")
@@ -58,10 +58,11 @@ rubric <- data.frame(
 )
 p_manual <- ggplot(d, aes(
   hierarchy = c(subject, topic, item),
-  metrics = c(A, B), stat = "manual"
+  metrics = c(A, B), stat = NA
 )) +
-  geom_radsun(manual = rubric, radar_limits = c(0, 100),
-              percent = "global") +
+  geom_radsun(radar_limits = c(0, 100),
+              label_format = "global") +
+  scale_radar_manual(rubric) +
   theme_radar_sunburst()
 # ---- order
 art_id <- z$id[z$level == 1 & z$label == "美术"]
@@ -74,14 +75,14 @@ p <- ggplot(d, aes(
   metrics = c(A, B), stat = "mean"
 )) +
   geom_radsun(
-    data = NULL, group = NULL, manual = NULL,
-    percent = "global", radar_limits = c(0, 100),
+    data = NULL, group = NULL,
+    label_format = "global", radar_limits = c(0, 100),
     group_order = c("A", "B"),
     root_order = c("美术", "体育", "音乐", "科学"),
     branch_order = ord,
     metric_labels = c("甲组", "乙组"),
     metric_colors = c(A = "#C2410C", B = "#155AC0"),
-    root_colors = c("美术" = "#116B65", "体育" = "#445483",
+    blocks_colors = c("美术" = "#116B65", "体育" = "#445483",
                     "音乐" = "#905622", "科学" = "#763B60"),
     radar_radius = 2.4, sunburst_radii = c(2.4, 3.25, 4.1, 4.95),
     label_size = 3.65, min_label_size = 1.65,
@@ -96,10 +97,10 @@ p <- ggplot(d, aes(
 compare_plot <- function(method) {
   ggplot(d, aes(hierarchy = subject, metrics = c(A, B), stat = method)) +
     geom_radsun(
-      percent = "none", radar_limits = c(0, 100), ticks = c(40, 100),
+      label_format = "none", radar_limits = c(0, 100), ticks = c(40, 100),
       metric_labels = c("甲组", "乙组"),
       metric_colors = c(A = "#C2410C", B = "#155AC0"),
-      root_colors = c("#116B65", "#445483", "#905622", "#763B60"),
+      blocks_colors = c("#116B65", "#445483", "#905622", "#763B60"),
       radar_radius = 2.4, sunburst_radii = c(2.4, 3.25),
       label_size = 5, label_family = font,
       line_width = 1.3, point_size = 3, fill_alpha = 0.14
@@ -110,12 +111,12 @@ p_median <- compare_plot("median")
 # ---- other
 p_fast <- radar_sunburst(
   data = d, metrics = m, hierarchy = h, stat = "mean",
-  percent = "global", radar_limits = c(0, 100),
+  label_format = "global", radar_limits = c(0, 100),
   theme = theme_radar_sunburst(base_size = 12, base_family = font)
 )
 s_full <- radar_sunburst_data(
   data = d, metrics = m, group = NULL, hierarchy = h, stat = "mean",
-  manual = NULL, radar_limits = c(0, 100), group_order = m,
+  radar_limits = c(0, 100), group_order = m,
   root_order = c("美术", "体育", "音乐", "科学"), branch_order = ord
 )
 # ---- verify

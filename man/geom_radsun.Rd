@@ -9,15 +9,18 @@ geom_radsun(
   metrics = NULL,
   group = NULL,
   hierarchy = NULL,
-  percent = c("root", "parent", "global", "none"),
+  radius = "count",
+  style = "circle",
+  fan_angle = 120,
   radar_limits = NULL,
   group_order = NULL,
   root_order = NULL,
   branch_order = list(),
   metric_labels = NULL,
   show_metric_labels = FALSE,
-  root_colors = NULL,
+  blocks_colors = NULL,
   group_colors = NULL,
+  metric_fill = NULL,
   metric_colors = NULL,
   radar_radius = 1,
   metric_ring = NULL,
@@ -36,7 +39,16 @@ geom_radsun(
   ticks = NULL,
   data = NULL,
   stat = NULL,
-  manual = NULL
+  radar_gap = 0,
+  label_format = NULL,
+  label_face = "bold",
+  label_lineheight = 1.2,
+  label_hjust = 0.5,
+  label_vjust = 0.5,
+  margin = "all",
+  border_colour = "white",
+  percent = NULL,
+  root_colors = NULL
 )
 }
 \arguments{
@@ -52,8 +64,12 @@ supplied via aes(). See \code{\link[=radar_sunburst_data]{radar_sunburst_data()}
 A single column name selects the legacy layout with evenly spaced metric
 axes and one profile per observed group. Missing or blank groups are invalid.}
 
-\item{percent}{Label denominator: \code{"root"} (default), \code{"parent"}, \code{"global"},
-or \code{"none"}. Counts are always shown. This does not change sector angles.}
+\item{radius}{Root angular shares, "count" by record or "uniform" by root.}
+
+\item{style}{"circle", "semicircle" or "fan". Open styles omit polygon fills
+and the closing segment.}
+
+\item{fan_angle}{Fan span in degrees, greater than zero and at most 180.}
 
 \item{radar_limits}{Optional finite, increasing numeric vector of length two.
 It must contain all plotted statistics (all raw values in the legacy layout).
@@ -75,9 +91,12 @@ legend and hover. Legacy layout: axis labels.}
 
 \item{show_metric_labels}{Legacy only. Show axis names on a metric ring.}
 
-\item{root_colors, group_colors}{Optional colours in root or series order,
+\item{blocks_colors, group_colors}{Optional colours in root or series order,
 or named for every root or series. Root and legacy group defaults use Dark 3.
 In the root layout prefer metric_colors for series.}
+
+\item{metric_fill}{Optional series fill colours. NULL follows the discrete
+colour scale. FALSE hides all radar fills.}
 
 \item{metric_colors}{One colour per series, named by column or in series order.
 Defaults to Dark 2.
@@ -90,7 +109,7 @@ one or more ring colours, default light grey.}
 for a separate axis-name ring. The root layout already has an axis ring.}
 
 \item{sunburst_radii}{Positive increasing boundaries, one more than the
-number of levels. In the root layout the first must equal radar_radius.
+number of levels. In the root layout start at radar_radius + radar_gap or zero for echofalse.
 The legacy layout starts outside the radar and optional metric ring.
 Defaults to rings of width 0.55.}
 
@@ -128,9 +147,19 @@ retained.}
 \item{stat}{An optional statistic as in \code{\link[=radar_sunburst_data]{radar_sunburst_data()}}. Defaults
 to the mapped statistic or "mean".}
 
-\item{manual}{For stat = "manual", a data frame containing the root field
-exactly once per observed root plus the requested numeric series columns.
-Rows and columns are matched by name. Counts always come from data.}
+\item{radar_gap}{Non-negative space after the aligned radar boundary.}
+
+\item{label_format}{"name" for names only, "none" for names and counts,
+"root", "parent" or "global" to add a count percentage. Defaults to
+"name" for aligned profiles and "root" for legacy groups.}
+
+\item{label_face, label_lineheight, label_hjust, label_vjust}{Label font face,
+line spacing, horizontal and vertical justification.}
+
+\item{margin, border_colour}{Global sector edge preset (see \code{\link[=sunburst_color_manual]{sunburst_color_manual()}})
+and colour.}
+
+\item{percent, root_colors}{Compatibility aliases for label_format and blocks_colors.}
 }
 \value{
 An addable \code{radsun_layer} specification. Adding it to a ggplot

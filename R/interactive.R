@@ -9,6 +9,8 @@
 #'   [geom_radsun()], optionally modified with a theme, labels or scales.
 #' @param width,height Optional widget width and height in pixels; finite positive
 #'   numbers. When omitted, the containing page controls sizing.
+#' @param text Optional function accepting the vector of hover strings for
+#'   each data trace and returning a character vector of the same length.
 #' @param ... Additional arguments passed to `plotly::ggplotly()`. The `tooltip`
 #'   argument is managed by this function and must not be supplied here.
 #' @returns A Plotly HTML widget. Hover shows counted paths and radar statistics;
@@ -25,11 +27,13 @@
 #'   w <- radar_sunburstly(p)
 #'   inherits(w, "plotly")
 #' }
-radar_sunburstly <- function(p, width = NULL, height = NULL, ...) {
+radar_sunburstly <- function(p, width = NULL, height = NULL, ..., text = NULL) {
   if (!inherits(p, "ggplot")) stop("`p` must be a ggplot object.", call. = FALSE)
   for (name in c("width", "height")) {
     if (!is.null(get(name))) positive_scalar(get(name), name)
   }
+  formatter <- text
+  if (!is.null(formatter) && !is.function(formatter)) stop("Use a function for `text`.")
   dots <- list(...)
   if ("tooltip" %in% names(dots)) {
     stop("`tooltip` is managed by radar_sunburstly(); do not supply it in `...`.",
@@ -60,6 +64,12 @@ radar_sunburstly <- function(p, width = NULL, height = NULL, ...) {
       trace$name <- root
       trace$legendgroup <- paste0("category:", root)
       trace$hoveron <- "fills"
+    }
+    if (length(useful) && !identical(trace$mode, "text") && !is.null(formatter)) {
+      trace$text <- formatter(text)
+      if (!is.character(trace$text) || length(trace$text) != length(text)) {
+        stop("The text function must return one string per hover label.", call. = FALSE)
+      }
     }
     w$x$data[[i]] <- trace
   }

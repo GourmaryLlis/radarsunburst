@@ -4,7 +4,7 @@
 \alias{radar_sunburstly}
 \title{Convert a radar-sunburst plot to an interactive widget}
 \usage{
-radar_sunburstly(p, width = NULL, height = NULL, ...)
+radar_sunburstly(p, width = NULL, height = NULL, ..., text = NULL)
 }
 \arguments{
 \item{p}{A ggplot object produced by \code{\link[=radar_sunburst]{radar_sunburst()}} or containing
@@ -15,6 +15,9 @@ numbers. When omitted, the containing page controls sizing.}
 
 \item{...}{Additional arguments passed to \code{plotly::ggplotly()}. The \code{tooltip}
 argument is managed by this function and must not be supplied here.}
+
+\item{text}{Optional function accepting the vector of hover strings for
+each data trace and returning a character vector of the same length.}
 }
 \value{
 A Plotly HTML widget. Hover shows counted paths and radar statistics;

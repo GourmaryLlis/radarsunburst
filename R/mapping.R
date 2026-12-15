@@ -22,7 +22,7 @@ mapped_columns <- function(value, fields) {
 }
 
 resolve_radsun_mapping <- function(params, parent) {
-  keys <- c("metrics", "hierarchy", "stat")
+  keys <- c("stat", "hierarchy", "metrics")
   local <- params$mapping
   params$mapping <- NULL
   unknown <- setdiff(names(local), keys)
@@ -44,18 +44,19 @@ resolve_radsun_mapping <- function(params, parent) {
         params$stat <- "mean"
         next
       }
+      if (key == "metrics" && axis_statistic(params$stat)$empty) next
       stop("Supply `", key, "` in aes() or as a column-name argument.", call. = FALSE)
     }
     if (key == "stat") {
       expr <- rlang::get_expr(mapped)
-      methods <- c("mean", "median", "mode", "min", "max", "first", "last", "manual")
+      methods <- c(names(radar_stats), "echofalse")
       params$stat <- if (rlang::is_symbol(expr) && rlang::as_string(expr) %in% methods) {
         rlang::as_string(expr)
       } else {
         rlang::eval_tidy(mapped)
       }
     } else {
-      params[[key]] <- mapped_columns(mapped, c(names(params$data), names(params$manual)))
+      params[[key]] <- mapped_columns(mapped, names(params$data))
     }
   }
   params

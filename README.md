@@ -1,6 +1,6 @@
 # radarsunburst
 
-**Development version 0.2.0.** Compare numeric series against the same
+**Development version 0.3.0.** Compare numeric series against the same
 categories that make up a counted sunburst. Each first-ring sector is a
 radar axis. The axis points at the arc midpoint, even with unequal counts.
 
@@ -23,7 +23,7 @@ items <- data.frame(
 )
 p <- ggplot(items, aes(metrics = c(A, B),
                        hierarchy = c(subject, topic), stat = "mean")) +
-  geom_radsun(percent = "global", radar_limits = c(0, 100),
+  geom_radsun(label_format = "global", radar_limits = c(0, 100),
               metric_colors = c(A = "#C2410C", B = "#155AC0"),
               fill_alpha = 0.12) +
   theme_radar_sunburst()
@@ -41,7 +41,7 @@ s$radar               # A: 70, 55, 90, 65. B: 55, 90, 65, 85.
 - `stat` applies to each root and series. Choose `"mean"` (default),
   `"median"`, `"mode"` (ties use first occurrence), `"min"`, `"max"`,
   `"first"`, `"last"` (input order), a function returning one finite
-  number, or `"manual"` with a separate table keyed by root.
+  number, or see `?radar_sunburst_data` for measures of spread and quantiles.
 - Put the same aes() in geom_radsun() for a local mapping. Explicit arguments
   and local aes() override plot mappings. Use one local source per key.
   The generated layers have their own calculated coordinates.
@@ -49,7 +49,7 @@ s$radar               # A: 70, 55, 90, 65. B: 55, 90, 65, 85.
   Manual mode reads scores only from the manual table. Automatic limits use
   displayed statistics. For comparable charts supply fixed limits and check
   the angles, since changing counts can change polygon area.
-- Inspect [the Chinese guide](docs/GUIDE-zh.md) and
+- For 0.2.0 background only, inspect [the Chinese guide](docs/GUIDE-zh.md) and
   [illustrated PDF](docs/radarsunburst-guide-zh.pdf).
 
 ```r
@@ -57,17 +57,46 @@ rubric <- data.frame(subject = c("PE", "Science", "Music", "Art"),
                      A = c(60, 65, 85, 78), B = c(88, 85, 70, 58))
 ggplot(items) +
   geom_radsun(aes(metrics = c(A, B), hierarchy = c(subject, topic),
-                  stat = "manual"), manual = rubric, radar_limits = c(0, 100)) +
+                  stat = NA), radar_limits = c(0, 100)) +
+  scale_radar_manual(rubric) +
   theme_radar_sunburst()
 radar_sunburst_data(items, "A", hierarchy = "subject", stat = "median")$radar
 ```
+
+## Change geometry independently of scores
+
+```r
+q <- p + order_root_manual(c("Art", "Music")) +
+  radius_root_manual(c(Art = 110)) +
+  radius_layer_manual("Art", c(Draw = 2, Craft = 1), unit = "radius") +
+  sunburst_fill_manual(path = c("Art", "Craft"), fil = "#396871") +
+  sunburst_text_manual(path = "Art", label = "Art", face = "italic") +
+  algorithm_radar_manual(function(x) median(x))
+b <- ggplot_build(q)
+radsun_extract(b, "layers")
+radsun_extract(b, "nodes")
+radsun_extract(b, "points")
+```
+
+- `radius = "uniform"` gives equal root angles. Counts and percentages stay
+  unchanged. Use any depth of parent path in `order_layer_manual()` or
+  `radius_layer_manual()`. Absolute degrees must fit the current parent.
+- `stat = NA` leaves room for a later override. `stat = "echofalse"` starts
+  sectors at zero and ignores both score overrides. A plot is constructed
+  before additions, so start with NA when the original statistic is undefined.
+- `style = "semicircle"` or `"fan"` gives open profiles without polygon fills.
+  Adjust `fan_angle`, `radar_gap`, `blocks_colors`, `metric_fill` and
+  `theme_radar_sunburst(preset = "paper")` independently.
+- Discrete ggplot2 fill scales target roots. Discrete colour scales target
+  radar series. Per-path overrides stay fixed. For interactive text try
+  `radar_sunburstly(p, text = function(x) sub("Count:", "Items:", x))`.
 
 ## Install a built source package
 
 Run in R after building the package (replace the filename with its actual path):
 
 ```r
-install.packages("radarsunburst_0.2.0.tar.gz", repos = NULL, type = "source")
+install.packages("radarsunburst_0.3.0.tar.gz", repos = NULL, type = "source")
 ```
 
 Installation of development tools and optional dependencies is a separate user
@@ -106,7 +135,7 @@ p <- ggplot(radar_sunburst_demo) +
   geom_radsun(
     metrics = metrics, group = "series", hierarchy = hierarchy,
     metric_labels = c("Stability", "Efficiency", "Innovation", "Quality",
-                      "Collaboration"), percent = "root"
+                      "Collaboration"), label_format = "root"
   ) +
   theme_radar_sunburst()
 p
@@ -140,7 +169,7 @@ weighting. Numeric cells supply the radar values: a single row per group passes
 through unchanged; multiple rows are averaged. Missing/non-finite metrics are
 errors. Blank lower hierarchy cells end a branch; skipped levels are errors.
 
-`percent = "none"` shows names and counts. Other choices are `"parent"` (direct
+`label_format = "none"` shows names and counts. Other choices are `"parent"` (direct
 parent; the roots use the whole table), `"root"` (top-level category) and
 `"global"` (whole table). The percentages never change the sector angles.
 
@@ -197,12 +226,9 @@ Plotly rather than laid out as two separate static guides.
 
 See `vignette("radar-sunburst", package = "radarsunburst")` for a complete
 workflow, and `docs/QUICKSTART-zh.md` in the source checkout for Chinese guidance.
-Five functions form the public API: `geom_radsun()`, `radar_sunburst()`,
-`radar_sunburst_data()`, `theme_radar_sunburst()` and `radar_sunburstly()`.
-All geometry helpers and the addition method are internal.
-See [the Chinese guide](docs/GUIDE-zh.md) for input mappings, local installation,
-all five functions and a step-by-step manual acceptance checklist, or read
-[the illustrated PDF](docs/radarsunburst-guide-zh.pdf).
+Use `?geom_radsun` for the layer controls, `?radius_root_manual` for paths,
+`?sunburst_color_manual` for per-node styling and `?radsun_extract` for
+built plots. The illustrated 0.2.0 PDF predates the new manual API.
 
 Original prototype files are preserved on disk and excluded from the source
 tarball. `README-original.md` describes that prototype. New package code lives

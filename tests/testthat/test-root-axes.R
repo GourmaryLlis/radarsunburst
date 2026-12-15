@@ -68,20 +68,20 @@ test_that("statistics and reordering are independent of counts", {
 test_that("manual scores are matched by root and series, with counts from the original", {
   m <- data.frame(subject = c("PE", "Music", "Science", "Art"), B = 1:4, A = 5:8)
   d <- axis_example()[1:2]
-  s <- axis_summary(d, stat = "manual", manual = m)
+  base <- radar_sunburst(d, c("A", "B"), hierarchy = c("subject", "topic"), stat = NA)
+  s <- radsun_extract(base + scale_radar_manual(m))
   expect_equal(s$radar["A", "Art"], 8)
   expect_equal(s$radar["B", "PE"], 1)
   expect_identical(s$nodes, axis_summary()$nodes)
   p <- ggplot2::ggplot(d) + geom_radsun(ggplot2::aes(metrics = c(A, B),
-    hierarchy = c(subject, topic), stat = "manual"), manual = m)
+    hierarchy = c(subject, topic), stat = NA)) + scale_radar_manual(m)
   expect_equal(attr(p, "radar_sunburst_summary"), s)
   expect_error(axis_summary(d, stat = "manual"), "manual")
-  expect_error(axis_summary(d, stat = "manual", manual = m[-1, ]), "exactly once")
-  expect_error(axis_summary(d, stat = "manual", manual = m[c(1:3, 1), ]), "exactly once")
-  expect_error(axis_summary(d, stat = "manual", manual = m[1:2]), "missing columns")
-  expect_error(axis_summary(manual = m), "only with")
+  expect_error(base + scale_radar_manual(m[-1, ]), "exactly once")
+  expect_error(base + scale_radar_manual(m[c(1:3, 1), ]), "exactly once")
+  expect_error(base + scale_radar_manual(m[1:2]), "missing columns")
   m$B[2] <- NA
-  expect_error(axis_summary(d, stat = "manual", manual = m), "rows: 2")
+  expect_error(base + scale_radar_manual(m), "rows: 2")
 })
 
 test_that("global and local aes, explicit arguments and a reusable spec agree", {

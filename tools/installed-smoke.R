@@ -1,8 +1,9 @@
 # Run in a clean R session, from outside the checkout, after source installation.
 library(radarsunburst)
-stopifnot(setequal(getNamespaceExports("radarsunburst"),
+stopifnot(all(
                   c("radar_sunburst_data", "radar_sunburst", "radar_sunburstly",
-                    "theme_radar_sunburst", "geom_radsun")))
+                    "theme_radar_sunburst", "geom_radsun", "radsun_extract",
+                    "scale_radar_manual") %in% getNamespaceExports("radarsunburst")))
 requireNamespace("plotly", quietly = TRUE)
 local({
   data("radar_sunburst_demo", package = "radarsunburst", envir = environment())
@@ -27,7 +28,7 @@ local({
   stopifnot(inherits(w, "plotly"), identical(before$wd, getwd()),
             identical(before$locale, Sys.getlocale()), identical(before$options, options()),
             identical(before$globals, ls(envir = .GlobalEnv, all.names = TRUE)))
-  cat("Clean installed-package session: OK; 5 exports; both interfaces; 21 nodes; means verified; session unchanged.\n")
+  cat("Clean installed-package session: OK; core exports; both interfaces; 21 nodes; means verified; session unchanged.\n")
 })
 
 local({

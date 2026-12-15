@@ -5,7 +5,54 @@
 #' fixed Cartesian coordinates. It does not add a theme. Use
 #' [radar_sunburst()] for the same chart with a default theme in one call.
 #'
-#' @inheritParams radar_sunburst
+#' @inheritParams radar_sunburst_data
+#' @param label_format "name" for names only, "none" for names and counts,
+#'   "root", "parent" or "global" to add a count percentage. Defaults to
+#'   "name" for aligned profiles and "root" for legacy groups.
+#' @param percent,root_colors Compatibility aliases for label_format and blocks_colors.
+#' @param metric_fill Optional series fill colours. NULL follows the discrete
+#'   colour scale. FALSE hides all radar fills.
+#' @param label_face,label_lineheight,label_hjust,label_vjust Label font face,
+#'   line spacing, horizontal and vertical justification.
+#' @param margin,border_colour Global sector edge preset (see [sunburst_color_manual()])
+#'   and colour.
+#' @param radar_gap Non-negative space after the aligned radar boundary.
+#' @param metric_labels Optional display names in metrics order for the series
+#'   legend and hover. Legacy layout: axis labels.
+#' @param show_metric_labels Legacy only. Show axis names on a metric ring.
+#' @param blocks_colors,group_colors Optional colours in root or series order,
+#'   or named for every root or series. Root and legacy group defaults use Dark 3.
+#'   In the root layout prefer metric_colors for series.
+#' @param metric_colors One colour per series, named by column or in series order.
+#'   Defaults to Dark 2.
+#'   Do not combine with group_colors in the root layout. Legacy layout:
+#'   one or more ring colours, default light grey.
+#' @param radar_radius Positive radius of the radar. Defaults to 1.
+#' @param metric_ring Legacy only. Two increasing radii outside the radar
+#'   for a separate axis-name ring. The root layout already has an axis ring.
+#' @param sunburst_radii Positive increasing boundaries, one more than the
+#'   number of levels. In the root layout start at radar_radius + radar_gap or zero for echofalse.
+#'   The legacy layout starts outside the radar and optional metric ring.
+#'   Defaults to rings of width 0.55.
+#' @param label_size,metric_label_size Text sizes in millimetres for hierarchy and
+#'   legacy metric labels. Long labels are reduced to fit, then hidden below `min_label_size`.
+#' @param min_label_size Minimum readable label size in millimetres.
+#' @param label_colour,metric_label_colour Colours of hierarchy labels and
+#'   radar ticks (also legacy metric labels).
+#' @param label_angle Clockwise text rotation in degrees, between -90 and 90.
+#'   The default is horizontal, which also converts reliably with ggplotly.
+#'   Nonzero angles are for static output; Plotly may not retain rotation.
+#' @param label_family Font family for labels and radar ticks. An empty string
+#'   uses the device default. Theme text settings control titles and legends,
+#'   not these geometry labels. Fonts must exist on the rendering machine.
+#' @param line_width,point_size Radar line width and node size in millimetres.
+#' @param fill_alpha Radar polygon opacity, between zero and one.
+#' @param border_width Sector boundary width in millimetres.
+#' @param ticks Optional finite numeric radar ticks within `radar_limits`.
+#'   Defaults to the lower limit and pretty interior ticks. The actual lower
+#'   bound is labelled at the centre, not an implicit zero. Automatic ticks too
+#'   close together are omitted to keep the centre readable; explicit ticks are
+#'   retained.
 #' @param data A data frame, or NULL to use the data supplied to
 #'   `ggplot2::ggplot()`. Explicit data take priority.
 #' @param mapping A ggplot2 aes() mapping for metrics, hierarchy and stat.
@@ -56,11 +103,11 @@
 #'               group = "g", hierarchy = "category") +
 #'   theme_radar_sunburst()
 geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy = NULL,
-                        percent = c("root", "parent", "global", "none"),
+                        radius = "count", style = "circle", fan_angle = 120,
                         radar_limits = NULL, group_order = NULL,
                         root_order = NULL, branch_order = list(),
                         metric_labels = NULL, show_metric_labels = FALSE,
-                        root_colors = NULL, group_colors = NULL,
+                        blocks_colors = NULL, group_colors = NULL, metric_fill = NULL,
                         metric_colors = NULL, radar_radius = 1,
                         metric_ring = NULL, sunburst_radii = NULL,
                         label_size = 4, metric_label_size = 3,
@@ -69,7 +116,11 @@ geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy 
                         label_family = "", line_width = 0.65,
                         point_size = 2, fill_alpha = 0.04,
                         border_width = 0.55, ticks = NULL, data = NULL,
-                        stat = NULL, manual = NULL) {
+                        stat = NULL, radar_gap = 0, label_format = NULL,
+                        label_face = "bold", label_lineheight = 1.2,
+                        label_hjust = 0.5, label_vjust = 0.5,
+                        margin = "all", border_colour = "white",
+                        percent = NULL, root_colors = NULL) {
   # Preserve geom_radsun(d, metrics, group, hierarchy) from version 0.1.
   if (is.data.frame(mapping) && is.null(data)) {
     data <- mapping
@@ -102,8 +153,10 @@ ggplot_add.radsun_layer <- function(object, plot, object_name = NULL, ...) {
   if (length(special)) {
     plot$mapping <- plot$mapping[setdiff(names(plot$mapping), special)]
   }
-  compiled <- do.call(radsun_components, params)
+  params$rules <- list()
+  compiled <- radsun_components(params)
   plot <- plot + compiled$components
+  attr(plot, "radsun_params") <- params
   attr(plot, "radar_sunburst_summary") <- compiled$summary
   plot
 }

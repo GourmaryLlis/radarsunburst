@@ -6,7 +6,7 @@
 \usage{
 radar_sunburst_data(
   data,
-  metrics,
+  metrics = NULL,
   group = NULL,
   hierarchy,
   radar_limits = NULL,
@@ -14,7 +14,9 @@ radar_sunburst_data(
   root_order = NULL,
   branch_order = list(),
   stat = "mean",
-  manual = NULL
+  radius = "count",
+  style = "circle",
+  fan_angle = 120
 )
 }
 \arguments{
@@ -22,8 +24,7 @@ radar_sunburst_data(
 
 \item{metrics}{Distinct numeric column names. Supply one or more series
 for the root-axis layout, or at least three axes for the legacy layout.
-Values must be finite and complete. In manual mode these columns come
-exclusively from the manual table.}
+Use complete finite values. Omit metrics for an empty centre.}
 
 \item{group}{Leave NULL for root axes (at least three observed roots).
 A single column name selects the legacy layout with evenly spaced metric
@@ -48,15 +49,19 @@ Names are parent node IDs (see the returned \code{nodes$id}). Every supplied
 order must contain all observed non-empty children of that parent exactly
 once. Terminated records always reserve the first, unpainted child interval.}
 
-\item{stat}{A string selecting mean (default), median, mode, min, max,
-first, last or manual. Ties for mode use the first observed value.
-First and last follow original row order within a root. Alternatively,
-a function of one numeric vector returning one finite number. The legacy
-group layout supports only the string "mean".}
+\item{stat}{One of mean, median, mode (first tie), min, max, sum, first,
+last (input order), n, n_distinct, var, sd, se, cv (sd / absolute mean),
+mad, iqr, range (max minus min), rms, trimmed_mean (10 percent per tail),
+geometric_mean, harmonic_mean, q1, q3, p0 to p100, or a function returning
+one finite number per vector. NA reserves the centre. "echofalse" draws
+sectors from radius zero. Explicit groups support only "mean".}
 
-\item{manual}{For stat = "manual", a data frame containing the root field
-exactly once per observed root plus the requested numeric series columns.
-Rows and columns are matched by name. Counts always come from data.}
+\item{radius}{Root angular shares, "count" by record or "uniform" by root.}
+
+\item{style}{"circle", "semicircle" or "fan". Open styles omit polygon fills
+and the closing segment.}
+
+\item{fan_angle}{Fan span in degrees, greater than zero and at most 180.}
 }
 \value{
 A list of class \code{radar_sunburst_data} with \code{radar} (a series-by-root or legacy group-by-metric

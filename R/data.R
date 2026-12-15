@@ -7,19 +7,20 @@
 #' @param data A non-empty data frame. Each row counts once.
 #' @param metrics Distinct numeric column names. Supply one or more series
 #'   for the root-axis layout, or at least three axes for the legacy layout.
-#'   Values must be finite and complete. In manual mode these columns come
-#'   exclusively from the manual table.
+#'   Use complete finite values. Omit metrics for an empty centre.
 #' @param group Leave NULL for root axes (at least three observed roots).
 #'   A single column name selects the legacy layout with evenly spaced metric
 #'   axes and one profile per observed group. Missing or blank groups are invalid.
-#' @param stat A string selecting mean (default), median, mode, min, max,
-#'   first, last or manual. Ties for mode use the first observed value.
-#'   First and last follow original row order within a root. Alternatively,
-#'   a function of one numeric vector returning one finite number. The legacy
-#'   group layout supports only the string "mean".
-#' @param manual For stat = "manual", a data frame containing the root field
-#'   exactly once per observed root plus the requested numeric series columns.
-#'   Rows and columns are matched by name. Counts always come from data.
+#' @param stat One of mean, median, mode (first tie), min, max, sum, first,
+#'   last (input order), n, n_distinct, var, sd, se, cv (sd / absolute mean),
+#'   mad, iqr, range (max minus min), rms, trimmed_mean (10 percent per tail),
+#'   geometric_mean, harmonic_mean, q1, q3, p0 to p100, or a function returning
+#'   one finite number per vector. NA reserves the centre. "echofalse" draws
+#'   sectors from radius zero. Explicit groups support only "mean".
+#' @param radius Root angular shares, "count" by record or "uniform" by root.
+#' @param style "circle", "semicircle" or "fan". Open styles omit polygon fills
+#'   and the closing segment.
+#' @param fan_angle Fan span in degrees, greater than zero and at most 180.
 #' @param hierarchy Character vector of distinct column names, from root to leaf.
 #'   Missing or blank values below the root terminate a branch. Levels cannot be
 #'   skipped. Use character, factor, logical or numeric identifiers.
@@ -57,10 +58,22 @@
 #' s <- radar_sunburst_data(d, c("a", "b", "c"), "group", "category")
 #' s$radar
 #' s$nodes[, c("label", "count", "global_proportion")]
-radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
+radar_sunburst_data <- function(data, metrics = NULL, group = NULL, hierarchy,
                                 radar_limits = NULL, group_order = NULL,
                                 root_order = NULL, branch_order = list(),
-                                stat = "mean", manual = NULL) {
+                                stat = "mean", radius = "count", style = "circle",
+                                fan_angle = 120) {
+  compute_summary(data, metrics, group, hierarchy, radar_limits, group_order,
+                  root_order, branch_order, stat, radius, style, fan_angle, list())
+}
+
+compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group_order,
+                            root_order, branch_order, stat, radius, style, fan_angle, rules) {
+  radius <- match.arg(radius, c("count", "uniform"))
+  style <- match.arg(style, c("circle", "semicircle", "fan"))
+  positive_scalar(fan_angle, "fan_angle")
+  if (fan_angle > 180) stop("Use a fan_angle of at most 180 degrees.", call. = FALSE)
+  arc <- switch(style, circle = 2 * pi, semicircle = pi, fan = fan_angle * pi / 180)
   if (!is.data.frame(data) || !nrow(data)) {
     stop("`data` must be a non-empty data frame.", call. = FALSE)
   }
@@ -69,22 +82,27 @@ radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
   }
   aligned <- is.null(group)
   method <- axis_statistic(stat)
-  if (!aligned && (method$name != "mean" || !is.null(manual))) {
+  if (!aligned && (method$name != "mean" || !is.null(rules$radar))) {
     stop("Omit `group` to use a statistic other than 'mean' or manual values.", call. = FALSE)
   }
-  check_columns(metrics, "metrics", minimum = if (aligned) 1L else 3L)
+  if (!is.null(rules$radar) && method$name != "echofalse") {
+    method <- list(name = if (is.null(rules$radar$fun)) "manual" else "algorithm",
+                   fun = rules$radar$fun, empty = FALSE)
+  }
+  calculate <- !method$empty && method$name != "manual"
+  if (calculate || length(metrics)) check_columns(metrics, "metrics", minimum = if (aligned) 1L else 3L)
   if (!aligned) check_columns(group, "group", minimum = 1L, maximum = 1L)
   check_columns(hierarchy, "hierarchy", minimum = 1L)
   if (aligned && length(intersect(metrics, hierarchy))) {
     stop("`metrics` and `hierarchy` must use separate columns.", call. = FALSE)
   }
-  needed <- c(if (method$name != "manual") metrics, group, hierarchy)
+  needed <- c(if (calculate) metrics, group, hierarchy)
   missing <- setdiff(needed, names(data))
   if (length(missing)) {
     stop("`data` is missing columns: ", paste(missing, collapse = ", "), ".",
          call. = FALSE)
   }
-  if (method$name != "manual") check_metrics(data, metrics)
+  if (calculate) check_metrics(data, metrics)
   if (!aligned) {
     groups <- identifiers(data[[group]], group)
     if (anyNA(groups) || any(!nzchar(groups))) {
@@ -111,18 +129,29 @@ radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
   }
   group_order <- check_order(group_order, if (aligned) metrics else unique(groups), "group_order")
   root_order <- check_order(root_order, unique(categories[[1L]]), "root_order")
+  root_order <- sibling_order(root_order, rules$order[["ROOT"]])
   if (!is.list(branch_order) || (length(branch_order) &&
       (is.null(names(branch_order)) || anyNA(names(branch_order)) ||
        any(!nzchar(names(branch_order))) || anyDuplicated(names(branch_order))))) {
     stop("`branch_order` must be a list with unique, non-empty parent node IDs as names.",
          call. = FALSE)
   }
-  if (aligned) {
-    if (length(root_order) < 3L) {
+  root_rows <- split(seq_len(nrow(data)), factor(categories[[1L]], levels = root_order))
+  if (method$empty) {
+    radar <- matrix(numeric(), 0L, length(root_order), dimnames = list(NULL, root_order))
+    input_range <- numeric()
+    if (is.null(radar_limits)) radar_limits <- c(0, 1)
+  } else if (aligned) {
+    if (length(root_order) < 3L && style == "circle") {
       stop("Root axes need at least 3 distinct observed root categories.", call. = FALSE)
     }
-    radar <- axis_values(data, group_order, root_order, hierarchy[1L],
-                         categories[[1L]], method, manual)
+    if (length(root_order) < 2L) stop("Open profiles need at least two roots.", call. = FALSE)
+    if (calculate) {
+      radar <- axis_values(data, group_order, root_rows, method)
+    } else {
+      radar <- manual_matrix(rules$radar$values, root_order, group_order, hierarchy[1L])
+      if (is.null(metrics)) metrics <- group_order <- rownames(radar)
+    }
     input_range <- range(radar)
   } else {
     radar <- t(vapply(group_order, function(g) {
@@ -161,9 +190,11 @@ radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
   collector <- new.env(parent = emptyenv())
   collector$nodes <- list()
   collector$used_orders <- character()
-  root_counts <- vapply(root_order, function(x) sum(categories[[1L]] == x), integer(1L))
-  edges <- -pi * root_counts[1L] / nrow(data) +
-    2 * pi * c(0, cumsum(root_counts)) / nrow(data)
+  root_counts <- lengths(root_rows)
+  weights <- root_counts
+  if (radius == "uniform") weights[] <- 1
+  widths <- unname(arc_widths(weights, arc, rules$width[["ROOT"]]))
+  edges <- c(0, cumsum(widths)) - (if (style == "circle") widths[1L] else arc) / 2
   add_node <- function(rows, level, path, parent_id, root_id, parent_count,
                        root_count, a, b) {
     id <- path_id(path)
@@ -189,17 +220,20 @@ radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
     }
     # Terminal records have a real share of the parent, but no painted child.
     cursor <- a + (b - a) * sum(!nzchar(next_labels)) / count
+    if (!length(children)) return(invisible(NULL))
+    children <- sibling_order(children, rules$order[[id]])
+    by_child <- split(rows, factor(next_labels, levels = children))
+    widths <- arc_widths(lengths(by_child), b - cursor, rules$width[[id]])
     for (child in children) {
-      child_rows <- rows[next_labels == child]
-      child_end <- cursor + (b - a) * length(child_rows) / count
-      add_node(child_rows, level + 1L, c(path, child), id, root_id, count,
+      child_end <- cursor + widths[[child]]
+      add_node(by_child[[child]], level + 1L, c(path, child), id, root_id, count,
                root_count, cursor, child_end)
       cursor <- child_end
     }
     invisible(NULL)
   }
   for (i in seq_along(root_order)) {
-    add_node(which(categories[[1L]] == root_order[i]), 1L, root_order[i],
+    add_node(root_rows[[i]], 1L, root_order[i],
              NA_character_, NA_character_, nrow(data), root_counts[i],
              edges[i], edges[i + 1L])
   }
@@ -210,13 +244,19 @@ radar_sunburst_data <- function(data, metrics, group = NULL, hierarchy,
   }
   nodes <- do.call(rbind, collector$nodes)
   rownames(nodes) <- NULL
+  paths <- union(names(rules$order), names(rules$width))
+  if (length(setdiff(paths, c("ROOT", nodes$parent_id)))) {
+    stop("Unknown or terminal parent path for order or width.", call. = FALSE)
+  }
   roots <- nodes[nodes$level == 1L, ]
   angles <- if (aligned) {
     (roots$start + roots$end) / 2
   } else {
-    2 * pi * (seq_along(metrics) - 1L) / length(metrics)
+    step <- arc / length(metrics)
+    step * (seq_along(metrics) - 1L) + if (style == "circle") 0 else (step - arc) / 2
   }
   structure(list(radar = radar, nodes = nodes, radar_limits = unname(radar_limits),
+                 style = style, radius = radius, span = arc,
                  layout = if (aligned) "root" else "group", stat = method$name,
                  angles = stats::setNames(angles, colnames(radar)),
                  metrics = metrics, hierarchy = hierarchy, group_order = group_order,

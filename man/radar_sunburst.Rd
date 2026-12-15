@@ -6,37 +6,11 @@
 \usage{
 radar_sunburst(
   data,
-  metrics,
+  metrics = NULL,
   group = NULL,
   hierarchy,
-  percent = c("root", "parent", "global", "none"),
-  radar_limits = NULL,
-  group_order = NULL,
-  root_order = NULL,
-  branch_order = list(),
-  metric_labels = NULL,
-  show_metric_labels = FALSE,
-  root_colors = NULL,
-  group_colors = NULL,
-  metric_colors = NULL,
-  radar_radius = 1,
-  metric_ring = NULL,
-  sunburst_radii = NULL,
-  label_size = 4,
-  metric_label_size = 3,
-  min_label_size = 1.5,
-  label_colour = "white",
-  metric_label_colour = "#283142",
-  label_angle = 0,
-  label_family = "",
-  line_width = 0.65,
-  point_size = 2,
-  fill_alpha = 0.04,
-  border_width = 0.55,
-  ticks = NULL,
-  theme = theme_radar_sunburst(),
-  stat = "mean",
-  manual = NULL
+  ...,
+  theme = theme_radar_sunburst()
 )
 }
 \arguments{
@@ -44,8 +18,7 @@ radar_sunburst(
 
 \item{metrics}{Distinct numeric column names. Supply one or more series
 for the root-axis layout, or at least three axes for the legacy layout.
-Values must be finite and complete. In manual mode these columns come
-exclusively from the manual table.}
+Use complete finite values. Omit metrics for an empty centre.}
 
 \item{group}{Leave NULL for root axes (at least three observed roots).
 A single column name selects the legacy layout with evenly spaced metric
@@ -55,88 +28,11 @@ axes and one profile per observed group. Missing or blank groups are invalid.}
 Missing or blank values below the root terminate a branch. Levels cannot be
 skipped. Use character, factor, logical or numeric identifiers.}
 
-\item{percent}{Label denominator: \code{"root"} (default), \code{"parent"}, \code{"global"},
-or \code{"none"}. Counts are always shown. This does not change sector angles.}
-
-\item{radar_limits}{Optional finite, increasing numeric vector of length two.
-It must contain all plotted statistics (all raw values in the legacy layout).
-By default the corresponding range
-is expanded by 5 percent of its span at both ends. A constant value is
-expanded by \code{max(1, abs(value) * 0.05)} at each end.}
-
-\item{group_order, root_order}{Optional character vectors containing each
-observed series (legacy group) or root exactly once. Series follow metrics order.
-Roots and legacy groups follow first appearance in \code{data}.}
-
-\item{branch_order}{A named list of character vectors setting child order.
-Names are parent node IDs (see the returned \code{nodes$id}). Every supplied
-order must contain all observed non-empty children of that parent exactly
-once. Terminated records always reserve the first, unpainted child interval.}
-
-\item{metric_labels}{Optional display names in metrics order for the series
-legend and hover. Legacy layout: axis labels.}
-
-\item{show_metric_labels}{Legacy only. Show axis names on a metric ring.}
-
-\item{root_colors, group_colors}{Optional colours in root or series order,
-or named for every root or series. Root and legacy group defaults use Dark 3.
-In the root layout prefer metric_colors for series.}
-
-\item{metric_colors}{One colour per series, named by column or in series order.
-Defaults to Dark 2.
-Do not combine with group_colors in the root layout. Legacy layout:
-one or more ring colours, default light grey.}
-
-\item{radar_radius}{Positive radius of the radar. Defaults to 1.}
-
-\item{metric_ring}{Legacy only. Two increasing radii outside the radar
-for a separate axis-name ring. The root layout already has an axis ring.}
-
-\item{sunburst_radii}{Positive increasing boundaries, one more than the
-number of levels. In the root layout the first must equal radar_radius.
-The legacy layout starts outside the radar and optional metric ring.
-Defaults to rings of width 0.55.}
-
-\item{label_size, metric_label_size}{Text sizes in millimetres for hierarchy and
-legacy metric labels. Long labels are reduced to fit, then hidden below \code{min_label_size}.}
-
-\item{min_label_size}{Minimum readable label size in millimetres.}
-
-\item{label_colour, metric_label_colour}{Colours of hierarchy labels and
-radar ticks (also legacy metric labels).}
-
-\item{label_angle}{Clockwise text rotation in degrees, between -90 and 90.
-The default is horizontal, which also converts reliably with ggplotly.
-Nonzero angles are for static output; Plotly may not retain rotation.}
-
-\item{label_family}{Font family for labels and radar ticks. An empty string
-uses the device default. Theme text settings control titles and legends,
-not these geometry labels. Fonts must exist on the rendering machine.}
-
-\item{line_width, point_size}{Radar line width and node size in millimetres.}
-
-\item{fill_alpha}{Radar polygon opacity, between zero and one.}
-
-\item{border_width}{Sector boundary width in millimetres.}
-
-\item{ticks}{Optional finite numeric radar ticks within \code{radar_limits}.
-Defaults to the lower limit and pretty interior ticks. The actual lower
-bound is labelled at the centre, not an implicit zero. Automatic ticks too
-close together are omitted to keep the centre readable; explicit ticks are
-retained.}
+\item{...}{Additional arguments passed to \code{\link[=geom_radsun]{geom_radsun()}}, including
+stat, radius, style, radar_limits, colours and label controls.}
 
 \item{theme}{A ggplot2 theme. Defaults to \code{\link[=theme_radar_sunburst]{theme_radar_sunburst()}}. Standard
 themes can also be added afterwards with \code{+}.}
-
-\item{stat}{A string selecting mean (default), median, mode, min, max,
-first, last or manual. Ties for mode use the first observed value.
-First and last follow original row order within a root. Alternatively,
-a function of one numeric vector returning one finite number. The legacy
-group layout supports only the string "mean".}
-
-\item{manual}{For stat = "manual", a data frame containing the root field
-exactly once per observed root plus the requested numeric series columns.
-Rows and columns are matched by name. Counts always come from data.}
 }
 \value{
 A standard ggplot object, with a \code{radar_sunburst_summary} attribute

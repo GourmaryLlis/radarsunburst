@@ -31,7 +31,7 @@ items <- data.frame(
 )
 chart <- ggplot(items, aes(metrics = c(A, B), hierarchy = c(subject, topic),
                             stat = "mean")) +
-  geom_radsun(radar_limits = c(0, 100), percent = "global",
+  geom_radsun(radar_limits = c(0, 100), label_format = "global",
               metric_colors = c(A = "#C2410C", B = "#155AC0"), fill_alpha = 0.12) +
   theme_radar_sunburst()
 chart
@@ -74,7 +74,7 @@ table by root name. This keeps all ten assessment items for sector counts.
 rubric <- data.frame(subject = c("PE", "Science", "Music", "Art"),
                      A = c(60, 65, 85, 78), B = c(88, 85, 70, 58))
 radar_sunburst(items, c("A", "B"), hierarchy = c("subject", "topic"),
-               stat = "manual", manual = rubric, radar_limits = c(0, 100))
+               stat = NA, radar_limits = c(0, 100)) + scale_radar_manual(rubric)
 ```
 
 ## Compatibility with the grouped layout in version 0.1
@@ -111,7 +111,7 @@ p <- radar_sunburst(d, metrics, "series", hierarchy,
   metric_labels = c("Stability", "Efficiency", "Innovation", "Quality",
                     "Collaboration"),
   root_order = c("F", "C", "D", "B", "E"),
-  root_colors = c(B = "#FF954F", C = "#F45668", D = "#DE578A",
+  blocks_colors = c(B = "#FF954F", C = "#F45668", D = "#DE578A",
                    E = "#AE4D7C", F = "#725993"),
   group_colors = c("#8E176C", "#1485C8", "#00A58E", "#C78800"))
 p
@@ -158,10 +158,10 @@ showing 100% under the root convention should not be added together.
 selected <- s$nodes$label %in% c("D", "D1", "D1-1")
 s$nodes[selected, c("label", "count", "parent_count", "root_count",
                     "parent_proportion", "root_proportion", "global_proportion")]
-count_only <- radar_sunburst(d, metrics, "series", hierarchy, percent = "none")
+count_only <- radar_sunburst(d, metrics, "series", hierarchy, label_format = "none")
 ```
 
-Use `percent = "parent"`, `"root"`, `"global"` or `"none"`. This controls labels
+Use `label_format = "parent"`, `"root"`, `"global"` or `"none"`. This controls labels
 and hover denominators, not the underlying counts or sector widths. Defaults
 preserve first appearance. Supply complete `root_order` and `group_order`
 vectors to reorder them. For a local child order, obtain the parent's ID from

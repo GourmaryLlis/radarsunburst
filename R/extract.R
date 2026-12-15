@@ -1,0 +1,73 @@
+#' Extract named results without guessing ggplot layer positions
+#'
+#' @param x A radar-sunburst ggplot or its ggplot2::ggplot_build() result.
+#' @param what "summary" returns the calculated layout, "nodes" adds degree
+#'   widths and midpoint angles to the node table, "points" gives unscaled
+#'   scores and Cartesian coordinates (with rendered colour for built plots),
+#'   and "layers" gives the role and actual index of every generated layer.
+#'   Roles may repeat, for example when some blocks have fixed fills.
+#' @returns A chart summary or a data frame. Angles are in radians clockwise
+#'   from twelve o'clock unless the column explicitly indicates degrees.
+#' @examples
+#' d <- data.frame(key = c("A","B","C"), x = 1:3)
+#' p <- radar_sunburst(d, "x", hierarchy = "key")
+#' b <- ggplot2::ggplot_build(p)
+#' radsun_extract(b, "points")
+#' roles <- radsun_extract(b, "layers")
+#' b$data[[roles$index[roles$role == "points"]]]
+#' @export
+radsun_extract <- function(x, what = c("summary", "nodes", "points", "layers")) {
+  what <- match.arg(what)
+  built <- inherits(x, "ggplot_built") || inherits(x, "ggplot2::ggplot_built")
+  p <- if (built) x$plot else x
+  s <- attr(p, "radar_sunburst_summary")
+  if (is.null(s)) stop("Expected a radar-sunburst plot or its ggplot_build() result.", call. = FALSE)
+  if (what == "summary") return(s)
+  if (what == "nodes") {
+    nodes <- s$nodes
+    nodes$degrees <- (nodes$end - nodes$start) * 180 / pi
+    nodes$midpoint <- (nodes$start + nodes$end) / 2
+    return(nodes)
+  }
+  roles <- vapply(p$layers, function(layer) {
+    if (is.null(layer$radsun_role)) "" else layer$radsun_role
+  }, character(1L), USE.NAMES = FALSE)
+  if (what == "layers") return(data.frame(index = which(nzchar(roles)), role = roles[nzchar(roles)]))
+  i <- match("points", roles)
+  if (is.na(i)) return(data.frame())
+  points <- p$layers[[i]]$data
+  if (built) points$colour <- x$data[[i]]$colour
+  rownames(points) <- NULL
+  points
+}
+
+#' @export
+ggplot_add.radsun_rule <- function(object, plot, object_name = NULL, ...) {
+  params <- attr(plot, "radsun_params")
+  if (is.null(params)) stop("Add geom_radsun() before this modifier.", call. = FALSE)
+  summary <- radsun_extract(plot)
+  type <- object$type
+  if (type == "radar") {
+    if (summary$stat == "echofalse") return(plot)
+    params$rules$radar <- object$value
+  } else if (type == "nodes") {
+    old <- params$rules$nodes
+    params$rules$nodes <- if (is.null(old)) object$value else utils::modifyList(old, object$value)
+  } else {
+    key <- if (length(object$path)) path_id(object$path) else "ROOT"
+    params$rules[[type]][[key]] <- object$value
+  }
+  compiled <- radsun_components(params, if (type == "nodes") summary)
+  # Preserve neighbouring layers, scales, user themes and annotations.
+  idx <- radsun_extract(plot, "layers")$index
+  generated <- Filter(function(x) inherits(x, "Layer"), compiled$components)
+  plot$layers <- append(plot$layers[-idx], generated, after = min(idx) - 1L)
+  if (is.null(plot$scales$get_scales("colour")) && nrow(compiled$summary$radar)) {
+    scale <- Filter(function(x) inherits(x, "Scale") && "colour" %in% x$aesthetics,
+                    compiled$components)
+    plot <- plot + scale
+  }
+  attr(plot, "radsun_params") <- params
+  attr(plot, "radar_sunburst_summary") <- compiled$summary
+  plot
+}

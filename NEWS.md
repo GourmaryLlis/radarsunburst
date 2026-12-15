@@ -1,3 +1,11 @@
+# radarsunburst 0.3.0
+
+* Add open profiles, empty centres, pure sunbursts and explicit angular rules.
+* Add dispersion, percentile and custom statistics. Replace stat = "manual"
+  with scale_radar_manual() and algorithm_radar_manual().
+* Separate label formatting, discrete fills, borders and per-node typography.
+* Add theme presets, hover formatting and radsun_extract() for ggplot_build().
+
 # radarsunburst 0.2.0
 
 * Omit `group` for one series per metric column and one axis per root sector.
