@@ -276,15 +276,19 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     }))
     # Use the line colour scale for fills as well, preserving a single group legend.
     if (circle && fill_alpha > 0 && !identical(metric_fill, FALSE)) {
+      # Plotly splits polygons at changes in hover text. Only points and
+      # line vertices need the per-axis scores.
+      polygons <- radar_paths
+      polygons$tooltip <- sub("<br>.*$", "", polygons$tooltip)
       area <- ggplot2::aes(group = .data$series, colour = .data$series)
       if (is.null(metric_fill)) {
         area$fill <- ggplot2::aes(fill = ggplot2::after_scale(.data$colour))$fill
-        p <- c(p, list(radsun_geom("area", ggplot2::geom_polygon, radar_paths, area,
+        p <- c(p, list(radsun_geom("area", ggplot2::geom_polygon, polygons, area,
           linewidth = 0, alpha = fill_alpha, show.legend = FALSE)))
       } else {
         fills <- chart_colors(metric_fill, s$group_order, "metric_fill")
-        radar_paths$fill <- unname(fills[as.character(radar_paths$series)])
-        p <- c(p, fixed_layers("area", ggplot2::geom_polygon, radar_paths, area, "fill",
+        polygons$fill <- unname(fills[as.character(polygons$series)])
+        p <- c(p, fixed_layers("area", ggplot2::geom_polygon, polygons, area, "fill",
                               linewidth = 0, alpha = fill_alpha))
       }
     }
