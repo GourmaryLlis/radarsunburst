@@ -24,6 +24,10 @@ mapped_columns <- function(value, fields) {
 resolve_radsun_mapping <- function(params, parent) {
   keys <- c("stat", "hierarchy", "metrics")
   local <- params$mapping
+  special <- c(keys, unlist(channel_keys))
+  unknown <- setdiff(grep("^sunburst_", names(parent), value = TRUE), special)
+  if (length(unknown)) stop("Unsupported sunburst mapping: ", paste(unknown, collapse = ", "),
+                            ". See ?geom_radsun.", call. = FALSE)
   for (key in names(channel_keys)) {
     aliases <- channel_keys[[key]]
     values <- local[names(local) %in% aliases]
@@ -34,7 +38,10 @@ resolve_radsun_mapping <- function(params, parent) {
     expr <- rlang::get_expr(mapping)
     value <- if (rlang::is_string(expr) && expr %in% names(params$data)) {
       params$data[[expr]]
-    } else rlang::eval_tidy(mapping, data = params$data)
+    } else tryCatch(rlang::eval_tidy(mapping, data = params$data), error = function(e) {
+      stop("Cannot evaluate ", key, " (", rlang::as_label(expr), "): ", conditionMessage(e),
+           call. = FALSE)
+    })
     if (!is.null(dim(value)) || !length(value) || !length(value) %in% c(1L, nrow(params$data)) ||
         !(is.numeric(value) || is.character(value) || is.factor(value) || is.logical(value))) {
       stop(key, " needs one value per row or a scalar.", call. = FALSE)
@@ -42,13 +49,13 @@ resolve_radsun_mapping <- function(params, parent) {
     if (key == "sunburst_alpha" && !is.numeric(value)) {
       stop("sunburst_alpha must be numeric.", call. = FALSE)
     }
-    if (is.numeric(value) && any(is.infinite(value))) stop(key, " contains infinite values.", call. = FALSE)
+    if (is.numeric(value) && any(is.infinite(value))) stop(key, " contains infinite values at rows: ", invalid_rows(is.infinite(value)), call. = FALSE)
     if (!is.numeric(value)) value <- as.character(value)
     params$channels[[key]] <- rep_len(value, nrow(params$data))
     params$channel_names[[key]] <- rlang::as_label(expr)
   }
   params$mapping <- NULL
-  unknown <- setdiff(names(local), c(keys, unlist(channel_keys)))
+  unknown <- setdiff(names(local), special)
   if (length(unknown)) {
     stop("Unsupported geom_radsun aesthetic: ", paste(unknown, collapse = ", "),
          ". See ?geom_radsun for supported mappings.", call. = FALSE)
@@ -72,11 +79,14 @@ resolve_radsun_mapping <- function(params, parent) {
     }
     if (key == "stat") {
       expr <- rlang::get_expr(mapped)
-      methods <- c(names(radar_stats), "echofalse")
+      methods <- c(names(radar_stats), "echofalse", "variance", "std", "stdev", "count", "sem", paste0("p", 0:100))
       params$stat <- if (rlang::is_symbol(expr) && rlang::as_string(expr) %in% methods) {
         rlang::as_string(expr)
       } else {
-        rlang::eval_tidy(mapped)
+        tryCatch(rlang::eval_tidy(mapped), error = function(e) {
+          stop("Cannot evaluate stat. Use a valid name such as 'mean' or a function. ",
+               conditionMessage(e), call. = FALSE)
+        })
       }
     } else {
       params[[key]] <- mapped_columns(mapped, names(params$data))

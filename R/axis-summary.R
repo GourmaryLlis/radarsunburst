@@ -37,6 +37,9 @@ radar_stats <- list(
 
 axis_statistic <- function(stat) {
   if (is.function(stat)) return(list(name = "custom", fun = stat, empty = FALSE))
+  if (!is.null(dim(stat)) || (is.numeric(stat) && any(is.nan(stat)))) {
+    stop("`stat` must be a name, NA or function.", call. = FALSE)
+  }
   if (is.atomic(stat) && length(stat) == 1L && is.na(stat)) stat <- "NA"
   if (!rlang::is_string(stat)) stop("`stat` must be a name, NA or function.", call. = FALSE)
   key <- tolower(stat)
@@ -63,16 +66,18 @@ axis_values <- function(data, series, rows, method) {
     idx <- rows[[j]]
     for (i in seq_along(series)) {
       x <- data[[series[i]]][idx]
-      value <- if (method$name == "algorithm") {
+      value <- tryCatch(if (method$name == "algorithm") {
         extra <- list(root = roots[j], metric = series[i])
         if ("data" %in% context) extra$data <- data[idx, , drop = FALSE]
         args <- intersect(names(extra), context)
         do.call(method$fun, c(list(x), extra[args]))
       } else {
         method$fun(x)
-      }
-      if (!is.numeric(value) || length(value) != 1L || !is.null(dim(value)) ||
-          !is.finite(value)) {
+      }, error = function(e) {
+        stop("Statistic failed for root `", roots[j], "`, metric `", series[i],
+             "`: ", conditionMessage(e), call. = FALSE)
+      })
+      if (!is_number(value)) {
         stop("`stat` must return one finite number for root `", roots[j],
              "`, metric `", series[i], "`. Check sample size and statistic domain.", call. = FALSE)
       }

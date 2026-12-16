@@ -2,6 +2,8 @@
 % Please edit documentation in R/theme.R
 \name{theme_radar_sunburst}
 \alias{theme_radar_sunburst}
+\alias{theme_radsun_classic}
+\alias{theme_radsun_standard}
 \alias{theme_radsun_paper}
 \alias{theme_radsun_night}
 \alias{theme_radsun_report}
@@ -17,6 +19,10 @@ theme_radar_sunburst(
   axis_width = NULL
 )
 
+theme_radsun_classic(...)
+
+theme_radsun_standard(...)
+
 theme_radsun_paper(...)
 
 theme_radsun_night(...)
@@ -28,7 +34,8 @@ theme_radsun_report(...)
 
 \item{base_family}{Font family for plot and geometry text.}
 
-\item{preset}{"classic" uses NPG hues. "paper" uses
+\item{preset}{"classic" uses NPG hues. "standard" uses circular guides
+with alternating light bands and filled round points. "paper" uses
 fine dotted guides and narrow outer rings. "night" uses high contrast on a
 dark background with concentric bands and diamond markers. "report" uses stronger boundaries and a polygon grid
 for full circles. Open plots always span both angular boundaries.}
@@ -51,6 +58,8 @@ layer arguments, manual path overrides and user scales take priority.
 \examples{
 d <- data.frame(key = c("A","B","C"), x = 1:3)
 p <- radar_sunburst(d, "x", hierarchy = "key")
+p + theme_radsun_classic()
+p + theme_radsun_standard()
 p + theme_radsun_paper()
 p + theme_radsun_night(grid_colour = "#52738A")
 p + theme_radsun_report() + ggplot2::theme(legend.position = "right")

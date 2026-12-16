@@ -155,8 +155,12 @@ ggplot_add.radsun_layer <- function(object, plot, object_name = NULL, ...) {
   }
   params <- object$params
   if (is.null(params$data)) params$data <- plot$data
-  if (!is.data.frame(params$data)) {
-    stop("`geom_radsun()` needs a data frame in `data` or `ggplot(data)`.", call. = FALSE)
+  check_data(params$data)
+  if (!is.null(params$root_colors) && !is.null(params$blocks_colors)) {
+    stop("Use only one of blocks_colors and root_colors.", call. = FALSE)
+  }
+  if (!is.null(params$percent) && !is.null(params$label_format)) {
+    stop("Use only one of label_format and percent.", call. = FALSE)
   }
   params$channels <- params$channel_names <- list()
   params <- resolve_radsun_mapping(params, plot$mapping)

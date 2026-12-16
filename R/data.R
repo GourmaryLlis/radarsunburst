@@ -69,17 +69,12 @@ radar_sunburst_data <- function(data, metrics = NULL, group = NULL, hierarchy,
 
 compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group_order,
                             root_order, branch_order, stat, radius, style, fan_angle, rules, channels = list()) {
-  radius <- match.arg(radius, c("count", "uniform"))
-  style <- match.arg(style, c("circle", "semicircle", "fan"))
+  radius <- choice(radius, c("count", "uniform"), "radius")
+  style <- choice(style, c("circle", "semicircle", "fan"), "style")
   positive_scalar(fan_angle, "fan_angle")
   if (fan_angle > 180) stop("Use a fan_angle of at most 180 degrees.", call. = FALSE)
   arc <- switch(style, circle = 2 * pi, semicircle = pi, fan = fan_angle * pi / 180)
-  if (!is.data.frame(data) || !nrow(data)) {
-    stop("`data` must be a non-empty data frame.", call. = FALSE)
-  }
-  if (anyNA(names(data)) || anyDuplicated(names(data)) || any(!nzchar(names(data)))) {
-    stop("`data` must have unique, non-empty column names.", call. = FALSE)
-  }
+  check_data(data)
   aligned <- is.null(group)
   method <- axis_statistic(stat)
   if (!aligned && (method$name != "mean" || !is.null(rules$radar))) {
@@ -90,7 +85,7 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
                    fun = rules$radar$fun, empty = FALSE)
   }
   calculate <- !method$empty && method$name != "manual"
-  if (calculate || length(metrics)) check_columns(metrics, "metrics", minimum = if (aligned) 1L else 3L)
+  if (calculate || !is.null(metrics)) check_columns(metrics, "metrics", minimum = if (aligned) 1L else 3L)
   if (!aligned) check_columns(group, "group", minimum = 1L, maximum = 1L)
   check_columns(hierarchy, "hierarchy", minimum = 1L)
   if (aligned && length(intersect(metrics, hierarchy))) {
@@ -105,16 +100,18 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
   if (calculate) check_metrics(data, metrics)
   if (!aligned) {
     groups <- identifiers(data[[group]], group)
-    if (anyNA(groups) || any(!nzchar(groups))) {
-      stop("Group column `", group, "` contains missing or blank identifiers.",
+    bad <- is.na(groups) | !nzchar(groups)
+    if (any(bad)) {
+      stop("Group column `", group, "` contains missing or blank identifiers at rows: ", invalid_rows(bad),
            call. = FALSE)
     }
   }
   categories <- lapply(hierarchy, function(field) identifiers(data[[field]], field))
   names(categories) <- hierarchy
   categories <- lapply(categories, function(x) { x[is.na(x)] <- ""; x })
-  if (any(!nzchar(categories[[1L]]))) {
-    stop("Root hierarchy column `", hierarchy[1L], "` must not be missing or blank.",
+  bad <- !nzchar(categories[[1L]])
+  if (any(bad)) {
+    stop("Root hierarchy column `", hierarchy[1L], "` must not be missing or blank at rows: ", invalid_rows(bad),
          call. = FALSE)
   }
   if (length(hierarchy) > 1L) {
@@ -130,8 +127,8 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
   group_order <- check_order(group_order, if (aligned) metrics else unique(groups), "group_order")
   root_order <- check_order(root_order, unique(categories[[1L]]), "root_order")
   root_order <- sibling_order(root_order, rules$order[["ROOT"]])
-  if (!is.list(branch_order) || (length(branch_order) &&
-      (is.null(names(branch_order)) || anyNA(names(branch_order)) ||
+  if (!is.list(branch_order) || is.data.frame(branch_order) || (length(branch_order) &&
+      (any(!vapply(branch_order, is.character, logical(1L))) || is.null(names(branch_order)) || anyNA(names(branch_order)) ||
        any(!nzchar(names(branch_order))) || anyDuplicated(names(branch_order))))) {
     stop("`branch_order` must be a list with unique, non-empty parent node IDs as names.",
          call. = FALSE)
@@ -165,7 +162,7 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
     padding <- if (span == 0) max(1, abs(input_range[1L]) * 0.05) else span * 0.05
     radar_limits <- input_range + c(-padding, padding)
   }
-  if (!is.numeric(radar_limits) || length(radar_limits) != 2L ||
+  if (!is.numeric(radar_limits) || !is.null(dim(radar_limits)) || length(radar_limits) != 2L ||
       any(!is.finite(radar_limits)) || radar_limits[1L] >= radar_limits[2L] ||
       !is.finite(diff(radar_limits))) {
     stop("`radar_limits` must be two finite, increasing numbers with a finite span; ",
@@ -202,8 +199,8 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
 }
 
 check_columns <- function(x, name, minimum, maximum = Inf) {
-  if (!is.character(x) || length(x) < minimum || length(x) > maximum ||
-      anyNA(x) || any(!nzchar(x)) || anyDuplicated(x)) {
+  if (!is.character(x) || !is.null(dim(x)) || length(x) < minimum || length(x) > maximum ||
+      anyNA(x) || any(!nzchar(trimws(x))) || anyDuplicated(x)) {
     stop("`", name, "` must contain ", if (minimum == maximum) minimum else
       paste0("at least ", minimum), " distinct, non-empty column name(s).", call. = FALSE)
   }
@@ -218,12 +215,15 @@ identifiers <- function(x, field) {
   if (is.numeric(x) && any(is.infinite(x))) {
     stop("Identifier column `", field, "` contains infinite values.", call. = FALSE)
   }
-  trimws(enc2utf8(as.character(x)))
+  missing <- is.na(x)
+  x <- trimws(enc2utf8(as.character(x)))
+  x[missing] <- NA_character_
+  x
 }
 
 check_order <- function(order, observed, name) {
   if (is.null(order)) return(observed)
-  if (!is.character(order) || anyNA(order) || anyDuplicated(order) ||
+  if (!is.character(order) || !is.null(dim(order)) || anyNA(order) || anyDuplicated(order) ||
       !setequal(order, observed) || length(order) != length(observed)) {
     stop("`", name, "` must contain every observed identifier exactly once.", call. = FALSE)
   }

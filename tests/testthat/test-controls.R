@@ -114,7 +114,7 @@ test_that("node aliases, margin presets and first-party themes render", {
   expect_equal(z$size[z$label == "Art"], 3)
   expect_true("#123456" %in% unlist(lapply(b$data, function(x) x$fill)))
   expect_error(p + sunburst_fill_manual(path = "wrong", fill = "red"), "Unknown")
-  expect_error(sunburst_color_manual(margin = 9), "margin")
+  expect_error(sunburst_color_manual(margin = 17), "margin")
   for (i in 0:6) expect_no_warning(ggplot2::ggplot_build(p + sunburst_color_manual(margin = i)))
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)

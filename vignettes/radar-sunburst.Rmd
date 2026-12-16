@@ -13,13 +13,19 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 10,
 library(radarsunburst)
 ```
 
-## First example: compare classes on a semicircle
+## First example: support volume and service rates
 
-The inner ring allocates space by task count. Service stops at the subject,
-Reading ends at the topic and Art continues to individual tasks. Follow a
-spoke to compare class means. A line stays open across the two ends of the arc.
+Every support ticket belongs to exactly one category. Of 1,000 tickets,
+320 concern Delivery. Its 57.6 degrees cover 32% of this semicircle.
+Delay occupies 200/320 of Delivery. Local accounts for 120/200 of Delay,
+or 120/1,000 of the full workload. The Other branch has no breakdown.
+The percentages on the first ring use the full table. Outer labels are counts.
+The central points use different denominators. Delivery received 272 replies
+within an hour and 144 resolutions within a day. Dividing by 320 gives 85%
+and 45%. Both flags can be true for one ticket, so the two rates need not
+add to 100%.
 
-```{r school, fig.width=11, fig.height=6, code=readLines(system.file("examples", "school.R", package="radarsunburst"))}
+```{r tickets, fig.width=11.6, fig.height=6.3, code=readLines(system.file("examples", "tickets.R", package="radarsunburst"))}
 ```
 
 ## Second example: follow significant subcategories to genes
@@ -49,78 +55,51 @@ Use `gradient` for endpoints, `gradient2` for a meaningful midpoint and
 `gradientn` for multiple stops. Control legend titles via scale names.
 
 ```{r gradients}
-ggplot(radar_school, aes(hierarchy = c(subject, topic), metrics = c(A, B),
-    sunburst_fill = A - B, sunburst_alpha = B, sunburst_col = A)) +
+ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
+    sunburst_fill = reply - solved, sunburst_alpha = solved, sunburst_col = reply)) +
   geom_radsun(radar_limits = c(0,100), border_width = .8) +
   sunburst_fill_gradient2(low = "#72BCCB", mid = "white", high = "#F5AB71",
-                          name = "A minus B") +
-  sunburst_alpha_gradientn(alphas = c(.6,.9,1), name = "Class B") +
-  sunburst_col_gradient(low = "#98ADBC", high = "#335168", name = "Class A") +
+                          name = "Rate gap (pp)") +
+  sunburst_alpha_gradientn(alphas = c(.6,.9,1), name = "Solved (%)") +
+  sunburst_color_gradient2(low = "navy", mid = "grey80", high = "brown",
+                           midpoint = 75, name = "Reply (%)") +
   theme_radsun_paper()
 ```
 
-## Use the first ring to explain each spoke
+## Change borders and themes
 
-A row is one assessment item. A and B are scores for two different cohorts on
-that item. The number of items tells us how much of the assessment concerns
-each subject. A separate calculation tells us how well each cohort scored.
-Both use the same subject, so the spoke points to its sector midpoint.
+`low`, `mid` and `high` are colours. The numeric value receiving the middle
+colour is `midpoint`, which defaults to zero. The same arguments work for
+the col and colour aliases. The border scale leaves radar lines independent.
+
+Combine inner and outer arcs with start and end radial edges. A sector is
+traversed clockwise from its start. The equivalent numeric codes and the
+depth-aware internal preset are listed in `?sunburst_color_manual`.
+
+```{r edges}
+tickets + sunburst_color_manual(
+  margin = "none", path1 = "Delivery", col1 = "navy",
+  margin1 = c("outer", "start", "end"), linewidth1 = 1.3
+)
+```
+
+## Inspect angles and supply external rates
+
+For binary flags coded 0 and 100 the arithmetic mean is a percentage.
+The median often returns a binary endpoint. Changing the summary or
+supplying keyed external rates leaves the number of tickets unchanged.
+Changing the counts, order or allocation rule can change polygon area.
+Keep the same limits and order when comparing charts.
 
 ```{r aligned}
-library(ggplot2)
-items <- data.frame(
-  subject = rep(c("Art", "PE", "Music", "Science"), c(4, 3, 2, 1)),
-  topic = c("Draw", "Draw", "Craft", "Craft", "Track", "Track",
-            "Ball", "Voice", "Piano", "Lab"),
-  A = c(90, 90, 70, 30, 50, 60, 55, 85, 95, 65),
-  B = c(60, 60, 50, 50, 80, 95, 95, 60, 70, 85)
-)
-chart <- ggplot(items, aes(metrics = c(A, B), hierarchy = c(subject, topic),
-                            stat = "mean")) +
-  geom_radsun(radar_limits = c(0, 100), label_format = "global",
-              metric_colors = c(A = "#C2410C", B = "#155AC0"), fill_alpha = 0.12) +
-  theme_radar_sunburst()
-chart
-result <- attr(chart, "radar_sunburst_summary")
-result$radar
-result$angles * 180 / pi
-```
-
-Art covers 4/10 of the circle. Its midpoint is at the top. PE starts at 72
-degrees and spans 108 degrees, so its axis is at 126 degrees clockwise.
-Changing the counts changes the angles and polygon area, even if the scores
-stay fixed. Compare individual values on a common scale. Each series has a
-single colour for its line, points and translucent fill.
-
-Mappings may also go inside geom_radsun(). A local setting takes priority
-over its counterpart in ggplot(). Quoted names and bare columns both work.
-Use an explicit column-name vector outside aes() for programmatic calls.
-
-## Select the statistic for the question
-
-Art scores for A have mean 70 and median 80. The median reduces the influence
-of the low score. Other choices are mode (first observed value on ties), min,
-max, first and last (input order), and functions returning one finite number.
-The default range for this layout uses plotted values plus 5% padding. Fix
-limits across comparisons. Non-finite scores cause errors before aggregation.
-
-```{r alternatives}
-ggplot(items) +
-  geom_radsun(aes(metrics = c(A, B), hierarchy = c(subject, topic),
-                  stat = "median"), radar_limits = c(0, 100)) +
-  theme_radar_sunburst()
-radar_sunburst_data(items, "A", hierarchy = "subject",
-                    stat = function(x) diff(range(x)))$radar
-```
-
-When a separate rubric already determines each subject score, supply that
-table by root name. This keeps all ten assessment items for sector counts.
-
-```{r manual-values}
-rubric <- data.frame(subject = c("PE", "Science", "Music", "Art"),
-                     A = c(60, 65, 85, 78), B = c(88, 85, 70, 58))
-radar_sunburst(items, c("A", "B"), hierarchy = c("subject", "topic"),
-               stat = NA, radar_limits = c(0, 100)) + scale_radar_manual(rubric)
+s <- radar_sunburst_data(radar_tickets, c("reply", "solved"),
+                          hierarchy = c("category", "issue"))
+s$radar
+s$angles * 180 / pi
+rates <- aggregate(cbind(reply, solved) ~ category, radar_tickets, mean)
+radar_sunburst(radar_tickets, c("reply", "solved"), hierarchy = "category",
+               stat = NA, radar_limits = c(0, 100)) +
+  scale_radar_manual(rates) + theme_radsun_classic()
 ```
 
 ## Compatibility with the grouped layout in version 0.1

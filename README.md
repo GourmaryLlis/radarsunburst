@@ -9,17 +9,21 @@ with a hierarchy. Each radar line represents a group or measure. Each spoke poin
 to the middle of its category, and the rings show how records split into smaller
 groups. By default, a category with twice as many records gets twice the angle.
 
-## Which class did better, and on what kinds of tasks?
+## Which support queues fall behind?
 
-![A semicircle comparing Class A and Class B across six subjects, with topics and individual tasks in the outer rings](man/figures/school.png)
+![Share of 1,000 support tickets and two service rates by category](man/figures/tickets.png)
 
-**Start at Sport.** Class B scored 90 on average and Class A scored 56. Follow
-that spoke outwards. Sport accounts for 3 of 18 tasks, so it gets 30° of the
-semicircle. Two tasks were ball sports and one was a sprint. The result and
-the mix of tasks are visible in the same place. In Art, the lead reverses
-(88 versus 66).
+**Start at Delivery.** Of 1,000 simulated tickets, 320 concern delivery.
+That gives the queue **32% of the semicircle**. Follow its spoke outwards.
+Of those 320 tickets, 200 concern delays and 120 concern missing parcels.
+Of the 200 delays, 120 are local and 80 are overseas.
 
-[Run the school example](inst/examples/school.R) · [See the 18 input rows](data-raw/school.csv) · [Jump to installation](#installation)
+Read the two points on that same spoke. **85%** of delivery tickets received
+a reply within an hour, yet only **45%** were solved within a day. The largest
+queue has the lowest 24-hour resolution rate. Delays alone account for one
+in five tickets across all queues.
+
+[Run the ticket example](inst/examples/tickets.R) · [See the 1,000 rows](data-raw/tickets.csv) · [Jump to installation](#installation)
 
 ## When is this chart useful?
 
@@ -28,17 +32,15 @@ category? How much does that category contribute, and what is inside it?**
 
 | Setting | One row | Radar profiles | Rings from the centre out |
 | --- | --- | --- | --- |
-| Education | Assessment task | Mean scores for two classes | Subject → topic → task |
-| Customer support | Support ticket | First reply time and resolution time in hours | Product → issue → cause |
+| Customer support | Ticket | One-hour reply and 24-hour resolution rates | Category → issue → detail |
 | Retail | Store | This year's and last year's sales per store | Region → city → store |
 | Ecology | Sampling site | Species richness in spring and autumn | Habitat → area → site |
 | Gene enrichment | Displayed hit in a pathway | Subcategory significance and rich factor | Subcategory → pathway → gene |
 
-Branches can end at different depths. In the school example, Service has no
-subgroups, Reading has topics, and Art has both topics and tasks. A missing
-outer ring means the branch stops there. Spokes stay aligned when widths change,
-so readers can follow a value to its underlying records without matching labels
-across separate charts.
+Branches can end at different depths. Other has no further breakdown.
+Billing splits into Payment and Invoice. Only Payment splits again, into
+Card and Wallet. The first ring labels shares of all tickets. Outer rings
+show counts. Each spoke stays centred on its root as the proportions change.
 
 **Choose the denominator deliberately.** With one row per store, arc width
 measures the share of stores. It does not measure the share of sales. Use
@@ -55,40 +57,36 @@ remotes::install_github("diamondten8/radarsunburst", build_vignettes = TRUE)
 ```
 
 Building the vignette needs knitr, rmarkdown and Pandoc. For a local source archive
-use `install.packages("radarsunburst_0.5.0.tar.gz", repos = NULL, type = "source")`.
+use `install.packages("radarsunburst_0.6.0.tar.gz", repos = NULL, type = "source")`.
 
 ## Draw your first chart
 
 ```r
 library(radarsunburst)
-radar_sunburst(radar_school, "A", hierarchy = "subject")
+radar_sunburst(radar_tickets, "reply", hierarchy = "category")
 ```
 
-For multiple groups, put one numeric column per group in a wide data frame.
-By default the package computes the mean of each column within each root.
-Here are the first few rows of the school example.
-
-| subject | topic | item | A | B |
-| --- | --- | --- | ---: | ---: |
-| Art | Drawing | Sketch | 88 | 66 |
-| Art | Drawing | Wash | 92 | 72 |
-| Art | Craft | Paper | 82 | 56 |
-| Art | Craft | Clay | 90 | 70 |
+Each row contributes once. The numeric columns are 100 for a met target
+and 0 otherwise, so their means are percentages. Both flags can be true
+for one ticket. Their percentages do not need to sum to 100.
 
 ```r
 library(ggplot2)
-base <- ggplot(radar_school, aes(
-  hierarchy = c(subject, topic, item), metrics = c(A, B), stat = "mean"
+base <- ggplot(radar_tickets, aes(
+  hierarchy = c(category, issue, detail), metrics = c(reply, solved)
 ))
-school <- base +
+tickets <- base +
   geom_radsun(style = "semicircle", radar_radius = 1.65,
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
-              metric_labels = c("Class A", "Class B")) +
-  theme_radsun_paper(base_size = 12) +
-  labs(title = "Where do the two classes differ?",
-       fill = "Subject", colour = "Mean score")
-school
+              metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+  theme_radsun_standard() +
+  labs(title = "Which support queues fall behind?",
+       fill = "Primary issue", colour = "Tickets meeting target (%)")
+tickets
 ```
+
+The [full script](inst/examples/tickets.R) computes the labels from the node
+table. In a fresh R session, run `example("radarsunburst")` for both examples.
 
 - **hierarchy** lists columns from inside to outside. Use trailing blanks or
   missing values to end branches. Skipping an intermediate level is an error.
@@ -125,6 +123,12 @@ labels. See `?radar_enrichment` for the tested universe and
 
 ## Choose a style for the same data
 
+| Classic | Standard |
+| :---: | :---: |
+| ![Original polygon grid](docs/figures/classic.png) | ![Alternating pale circular bands](docs/figures/standard.png) |
+| Polygon grid, adjoining rings | Light circular bands, round points |
+
+
 | Paper | Night | Report |
 | :---: | :---: | :---: |
 | ![Fine dotted circles and open markers](docs/figures/paper.png) | ![Alternating reference bands, diamonds and radial labels](docs/figures/night.png) | ![Polygon grid, square markers and wide category ring](docs/figures/report.png) |
@@ -132,8 +136,10 @@ labels. See `?radar_enrichment` for the tested universe and
 
 ```r
 p <- base + geom_radsun(radar_radius = 1.5, radar_limits = c(0, 100),
-                        metric_labels = c("Class A", "Class B")) +
-  labs(title = "Class performance", fill = "Subject", colour = "Score")
+                        metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+  labs(title = "Support targets", fill = "Category", colour = "Rate (%)")
+p + theme_radsun_classic()
+p + theme_radsun_standard()
 p + theme_radsun_paper()
 p + theme_radsun_night()
 p + theme_radsun_report()
@@ -147,18 +153,22 @@ without requiring ggsci.
 ## Add a visual variable or highlight one branch
 
 ```r
-ggplot(radar_school, aes(hierarchy = c(subject, topic), metrics = c(A, B),
-    sunburst_alpha = A, sunburst_fil = A - B, sunburst_col = B)) +
+ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
+    sunburst_alpha = solved, sunburst_fil = reply - solved, sunburst_col = reply)) +
   geom_radsun(radar_limits = c(0, 100), label_colour = "black") +
   sunburst_fill_gradient2(low = "#71B6CC", mid = "white", high = "#EE9D65") +
-  sunburst_color_gradient(low = "#8B99A3", high = "#25394F") +
+  sunburst_color_gradient2(low = "navy", mid = "grey85", high = "brown", midpoint = 75) +
   sunburst_alpha_gradientn(c(.6, .75, 1)) + theme_radsun_paper()
 
-p + order_root_manual(c("Art", "Music")) +
-  radius_layer_manual("Art", c(Drawing = 2, Craft = 1), unit = "radius") +
-  sunburst_fill_manual(path = c("Art", "Craft"), fil = "#396871") +
-  sunburst_text_manual(path = "Art", face = "italic")
+tickets + sunburst_color_manual(
+  margin = "none", path1 = c("Delivery", "Delay"),
+  col1 = "navy", linewidth1 = 1.2, margin1 = c("outer", "start", "end")
+)
 ```
+
+Use any subset of the four edges, `inner`, `outer`, `start` and `end`.
+Start and end follow clockwise order. Neighbours may draw shared edges.
+See `?sunburst_color_manual` for the numeric codes and global presets.
 
 A numeric sector mapping takes the mean of all non-missing observations under
 the path. Discrete fill and border mappings use the most frequent label,
@@ -169,12 +179,12 @@ colour. See `?sunburst_fill_gradient` for all spellings and scale variants.
 ## Inspect, interact and export
 
 ```r
-b <- ggplot_build(school)
+b <- ggplot_build(tickets)
 radsun_extract(b, "points")  # scores, axes, colours and coordinates
 radsun_extract(b, "nodes")   # paths, counts, proportions and angles
 radsun_extract(b, "layers")  # layer roles and indices
-ggsave("school.png", school, width = 11, height = 6, dpi = 300)
-if (requireNamespace("plotly", quietly = TRUE)) radar_sunburstly(school)
+ggsave("tickets.png", tickets, width = 11, height = 6, dpi = 300)
+if (requireNamespace("plotly", quietly = TRUE)) radar_sunburstly(tickets)
 ```
 
 Hover for paths and scores. Click a series in the legend to toggle its traces.
@@ -195,5 +205,5 @@ See [performance and invariants](docs/properties.md) and [technical checks](RELE
 
 Muyao Shen is the author, maintainer and copyright holder. OpenAI Codex assisted
 with implementation, teaching examples, documentation and verification.
-Package code is available under the [MIT licence](LICENSE). The assessment
+Package code is available under the [MIT licence](LICENSE). The ticket
 and project records are fictional. The lung analysis uses the sources above.

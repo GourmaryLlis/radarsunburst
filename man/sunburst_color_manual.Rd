@@ -33,6 +33,13 @@ Use an empty label to hide it. Unspecified attributes are retained.}
 \item{margin}{Optional global border preset. Codes 0 to 6 correspond to
 none, all, bottom (inner arc), outer, horizontal (both arcs),
 internal (inner arcs except at the root), vertical (radial sides).
+Codes 7 to 16 select start, end, inner_start, inner_end, outer_start,
+outer_end, inner_outer_start, inner_outer_end, inner_start_end and
+outer_start_end. Alternatively combine any distinct edges as a vector,
+e.g. c("inner", "start", "end"). Start and end are the first and last
+radial edges clockwise. Bottom/top and left/right alias inner/outer
+and start/end. Use margin1 with path1 to override the global setting.
+A single unnumbered path with just margin targets that path.
 An empty string keeps the existing preset. A shared edge can also
 be drawn by its neighbour.}
 }

@@ -39,6 +39,7 @@ radsun_components <- function(params, summary = NULL) {
     args <- c(names(formals(radar_sunburst_data)), "rules", "channels")
     summary <- do.call(compute_summary, params[args])
   }
+  positive_scalar(params$radar_radius, "radar_radius")
   params <- style_params(params, summary)
   params$style_defaults$explicit <- params$explicit
   if (!is.null(params$percent)) params$label_format <- params$percent
@@ -55,41 +56,35 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                          label_lineheight, label_hjust, label_vjust, margin, border_colour, rules,
                          polar_grid, style_defaults, channel_names) {
   z <- style_defaults
-  polar_grid <- match.arg(polar_grid, c("auto", "arc", "full"))
+  polar_grid <- choice(polar_grid, c("auto", "arc", "full"), "polar_grid")
   metrics <- s$metrics
   hierarchy <- s$hierarchy
   aligned <- s$layout == "root"
   pure <- s$stat == "echofalse"
   if (is.null(label_format)) label_format <- if (aligned) "name" else "root"
-  percent <- match.arg(label_format, c("name", "none", "root", "parent", "global"))
+  percent <- choice(label_format, c("name", "none", "root", "parent", "global"), "label_format")
   if (polar_grid == "auto" && !is.null(z$polar_grid)) polar_grid <- z$polar_grid
   positive_scalar(radar_gap, "radar_gap", zero = TRUE)
   positive_scalar(label_lineheight, "label_lineheight")
-  for (key in c("label_hjust", "label_vjust")) {
-    value <- get(key)
-    if (!rlang::is_string(value) && (!is.numeric(value) || length(value) != 1L || !is.finite(value))) {
-      stop(key, " must be one justification or finite number.", call. = FALSE)
-    }
-  }
+  check_just(label_hjust, "label_hjust")
+  check_just(label_vjust, "label_vjust")
+  label_face <- check_face(label_face, "label_face")
   validate_colors(border_colour, "border_colour", scalar = TRUE)
-  if (!is.logical(show_metric_labels) || length(show_metric_labels) != 1L ||
+  if (!is.logical(show_metric_labels) || !is.null(dim(show_metric_labels)) || length(show_metric_labels) != 1L ||
       is.na(show_metric_labels)) {
     stop("`show_metric_labels` must be TRUE or FALSE.", call. = FALSE)
   }
-  positive_scalar(radar_radius, "radar_radius")
   for (name in c("label_size", "metric_label_size", "min_label_size", "point_size")) {
     positive_scalar(get(name), name)
   }
   for (name in c("line_width", "border_width")) positive_scalar(get(name), name, zero = TRUE)
-  if (!is.numeric(fill_alpha) || length(fill_alpha) != 1L ||
-      !is.finite(fill_alpha) || fill_alpha < 0 || fill_alpha > 1) {
+  if (!is_number(fill_alpha) || fill_alpha < 0 || fill_alpha > 1) {
     stop("`fill_alpha` must be a finite number between 0 and 1.", call. = FALSE)
   }
-  if (!is.numeric(label_angle) || length(label_angle) != 1L ||
-      !is.finite(label_angle) || abs(label_angle) > 90) {
+  if (!is_number(label_angle) || abs(label_angle) > 90) {
     stop("`label_angle` must be a finite number between -90 and 90.", call. = FALSE)
   }
-  if (!is.character(label_family) || length(label_family) != 1L || is.na(label_family)) {
+  if (!is.character(label_family) || !is.null(dim(label_family)) || length(label_family) != 1L || is.na(label_family)) {
     stop("`label_family` must be one non-missing character string.", call. = FALSE)
   }
   if (aligned && (!is.null(metric_ring) || show_metric_labels)) {
@@ -122,8 +117,8 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   blocks_colors <- chart_colors(blocks_colors, s$root_order, "blocks_colors")
   if (nrow(s$radar)) {
     if (is.null(metric_labels)) metric_labels <- metrics
-    if (!is.character(metric_labels) || length(metric_labels) != length(metrics) ||
-        anyNA(metric_labels) || any(!nzchar(metric_labels))) {
+    if (!is.character(metric_labels) || !is.null(dim(metric_labels)) || length(metric_labels) != length(metrics) ||
+        anyNA(metric_labels) || any(!nzchar(trimws(metric_labels)))) {
       stop("`metric_labels` must contain one non-empty label per metric.", call. = FALSE)
     }
     if (aligned) {
@@ -148,6 +143,9 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       validate_colors(metric_colors, "metric_colors")
     }
   }
+  if (nrow(s$radar) && !is.null(metric_fill) && !identical(metric_fill, FALSE)) {
+    metric_fill <- chart_colors(metric_fill, s$group_order, "metric_fill")
+  }
   validate_colors(label_colour, "label_colour", scalar = TRUE)
   validate_colors(metric_label_colour, "metric_label_colour", scalar = TRUE)
   lim <- s$radar_limits
@@ -165,7 +163,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       }
       ticks <- chosen
     }
-    if (!is.numeric(ticks) || !length(ticks) || any(!is.finite(ticks)) ||
+    if (!is.numeric(ticks) || !is.null(dim(ticks)) || !length(ticks) || any(!is.finite(ticks)) ||
         any(ticks < lim[1L] | ticks > lim[2L]) || anyDuplicated(ticks)) {
       stop("`ticks` must be distinct finite numbers within `radar_limits`.", call. = FALSE)
     }
@@ -296,8 +294,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
         p <- c(p, list(radsun_geom("area", ggplot2::geom_polygon, polygons, area,
           linewidth = 0, alpha = fill_alpha, show.legend = FALSE)))
       } else {
-        fills <- chart_colors(metric_fill, s$group_order, "metric_fill")
-        polygons$fill <- unname(fills[as.character(polygons$series)])
+        polygons$fill <- unname(metric_fill[as.character(polygons$series)])
         p <- c(p, fixed_layers("area", ggplot2::geom_polygon, polygons, area, "fill",
                               linewidth = 0, alpha = fill_alpha))
       }
@@ -353,12 +350,12 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
 
 # Plotly retrains even identity-mapped colours. Pass fixed styles outside
 # aes() so neither label nor border colours consume discrete palette slots.
-fixed_layers <- function(role, geom, data, mapping, fields, ...) {
+fixed_layers <- function(role, geom, data, mapping, fields, ..., show.legend = FALSE) {
   keys <- lapply(data[fields], function(x) match(x, unique(x)))
   groups <- split(data, interaction(keys, drop = TRUE))
   unname(lapply(groups, function(rows) {
     style <- as.list(rows[1L, fields, drop = FALSE])
-    do.call(radsun_geom, c(list(role, geom, rows, mapping, show.legend = FALSE, ...), style))
+    do.call(radsun_geom, c(list(role, geom, rows, mapping, show.legend = show.legend, ...), style))
   }))
 }
 
@@ -375,7 +372,7 @@ radsun_geom <- function(role, geom, data, mapping = NULL, ...) {
 }
 
 positive_scalar <- function(x, name, zero = FALSE) {
-  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) ||
+  if (!is_number(x) ||
       if (zero) x < 0 else x <= 0) {
     stop("`", name, "` must be a finite ", if (zero) "non-negative" else "positive",
          " number.", call. = FALSE)
@@ -383,7 +380,7 @@ positive_scalar <- function(x, name, zero = FALSE) {
 }
 
 increasing_radii <- function(x, n, name, zero = FALSE) {
-  if (!is.numeric(x) || length(x) != n || any(!is.finite(x)) ||
+  if (!is.numeric(x) || !is.null(dim(x)) || length(x) != n || any(!is.finite(x)) ||
       (if (zero) any(x < 0) else any(x <= 0)) || any(diff(x) <= 0)) {
     stop("`", name, "` must contain ", n, " finite, positive, increasing radii.",
          call. = FALSE)
@@ -391,7 +388,7 @@ increasing_radii <- function(x, n, name, zero = FALSE) {
 }
 
 validate_colors <- function(x, name, scalar = FALSE) {
-  if (!is.character(x) || !length(x) || anyNA(x) ||
+  if (!is.character(x) || !is.null(dim(x)) || !length(x) || anyNA(x) ||
       (scalar && length(x) != 1L)) {
     stop("`", name, "` must contain valid colour strings.", call. = FALSE)
   }

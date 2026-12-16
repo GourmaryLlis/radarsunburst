@@ -88,9 +88,6 @@ layout_nodes <- function(categories, roots, branch_order, radius, style, arc, ru
   if (length(setdiff(names(branch_order), nodes$parent_id))) {
     stop("branch_order refers to unknown or terminal parent IDs.", call. = FALSE)
   }
-  if (length(setdiff(c(names(rules$order), names(rules$width)), c("ROOT", nodes$parent_id)))) {
-    stop("Unknown or terminal parent path for order or width.", call. = FALSE)
-  }
   nodes <- nodes[order(nodes$start, nodes$level), , drop = FALSE]
   rownames(nodes) <- NULL
   nodes

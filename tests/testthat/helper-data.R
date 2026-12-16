@@ -14,3 +14,10 @@ summarise_small <- function(d = small_data(), ...) {
 plot_small <- function(d = small_data(), ...) {
   radar_sunburst(d, c("a", "b", "c"), "g", c("root", "child", "leaf"), ...)
 }
+
+channel_plot <- function(...) {
+  d <- data.frame(k = c("A","A","B","C"), h = c("q","r","q","s"),
+                  v = c(-1,1,1,-1), w = c(1, NA, 2, 3), x = 1:4)
+  ggplot2::ggplot(d, ggplot2::aes(hierarchy = c(k,h), metrics = x,
+    sunburst_alpha = w, sunburst_fil = v, sunburst_col = -v)) + geom_radsun(...)
+}

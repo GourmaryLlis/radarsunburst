@@ -15,3 +15,5 @@ data/*.rda
 ._cache_gpg.exe
 !data/radar_school.rda
 !data/radar_enrichment.rda
+!data/radar_tickets.rda
+/tests/testthat/Rplots.pdf

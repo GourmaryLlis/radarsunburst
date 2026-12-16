@@ -1,10 +1,3 @@
-channel_plot <- function(...) {
-  d <- data.frame(k = c("A","A","B","C"), h = c("q","r","q","s"),
-                  v = c(-1,1,1,-1), w = c(1, NA, 2, 3), x = 1:4)
-  ggplot2::ggplot(d, ggplot2::aes(hierarchy = c(k,h), metrics = x,
-    sunburst_alpha = w, sunburst_fil = v, sunburst_col = -v)) + geom_radsun(...)
-}
-
 test_that("independent channels survive scales, annotations, paths and plot rebuilding", {
   p <- channel_plot() + sunburst_fill_gradient2(low = "blue", mid = "white", high = "red") +
     sunburst_colour_gradientn(colors = c("black","grey","white"), limits = c(-1,1)) +

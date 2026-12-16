@@ -7,7 +7,8 @@
 #'
 #' @param base_size Base font size in points.
 #' @param base_family Font family for plot and geometry text.
-#' @param preset "classic" uses NPG hues. "paper" uses
+#' @param preset "classic" uses NPG hues. "standard" uses circular guides
+#'   with alternating light bands and filled round points. "paper" uses
 #'   fine dotted guides and narrow outer rings. "night" uses high contrast on a
 #'   dark background with concentric bands and diamond markers. "report" uses stronger boundaries and a polygon grid
 #'   for full circles. Open plots always span both angular boundaries.
@@ -18,6 +19,8 @@
 #' @examples
 #' d <- data.frame(key = c("A","B","C"), x = 1:3)
 #' p <- radar_sunburst(d, "x", hierarchy = "key")
+#' p + theme_radsun_classic()
+#' p + theme_radsun_standard()
 #' p + theme_radsun_paper()
 #' p + theme_radsun_night(grid_colour = "#52738A")
 #' p + theme_radsun_report() + ggplot2::theme(legend.position = "right")
@@ -27,7 +30,7 @@ theme_radar_sunburst <- function(base_size = 11, base_family = "", preset = "cla
                                  grid_width = NULL, axis_width = NULL) {
   positive_scalar(base_size, "base_size")
   if (!rlang::is_string(base_family)) stop("Use one font name for `base_family`.", call. = FALSE)
-  preset <- match.arg(preset, c("classic", "paper", "night", "report"))
+  preset <- choice(preset, c("classic", "standard", "paper", "night", "report"), "preset")
   style <- radsun_style(preset)
   for (key in c("grid_colour", "axis_colour", "grid_width", "axis_width")) {
     value <- get(key)
@@ -83,6 +86,14 @@ theme_radar_sunburst <- function(base_size = 11, base_family = "", preset = "cla
 
 #' @rdname theme_radar_sunburst
 #' @export
+theme_radsun_classic <- function(...) theme_radar_sunburst(preset = "classic", ...)
+
+#' @rdname theme_radar_sunburst
+#' @export
+theme_radsun_standard <- function(...) theme_radar_sunburst(preset = "standard", ...)
+
+#' @rdname theme_radar_sunburst
+#' @export
 theme_radsun_paper <- function(...) theme_radar_sunburst(preset = "paper", ...)
 
 #' @rdname theme_radar_sunburst
@@ -102,6 +113,14 @@ radsun_style <- function(preset) {
       series = c("#3C5488", "#E64B35", "#00A087", "#7E6148", "#4DBBD5"),
       border_colour = "white", label_size = 4, metric_label_colour = "#283142",
                    grid_colour = "#B6B7BC", axis_colour = "#CDCDD1"),
+    standard = list(
+      blocks = c("#85C9C2", "#EBB57D", "#9EBAE0", "#D7A6C0", "#A9CF94", "#E6CF8D"),
+      series = c("#12529C", "#C33B1A", "#007669", "#714B94"),
+      border_colour = "white", label_colour = "#112E43", metric_label_colour = "#223B55",
+      grid_colour = "#BCCDDD", axis_colour = "#8DA4B9", polar_grid = "arc",
+      ring = c(.62, .52, .48), band = "#E3EDF6", shape = 19L,
+      label_size = 3.9, border_width = .64, line_width = .88, point_size = 2.8,
+      fill_alpha = .045, gap = .055, fade = .2),
     paper = list(
       blocks = c("#8ECFC4", "#F5B693", "#ABC1EB", "#EFB2C4", "#A9CF9F", "#EAC879"),
       series = c("#0057A3", "#BD402B", "#007252", "#763BA6"),

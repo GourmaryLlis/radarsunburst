@@ -15,11 +15,13 @@
 #' Polygon area depends on axis order and is not an overall score.
 #' Leave group unset unless using legacy group-by-metric means.
 #'
-#' @section Example 1. Assessment tasks:
-#' \if{html}{\figure{school.png}{options: width="640" alt="Two school classes on an open radar"}}
-#' [radar_school] ends at three different depths. Read each line at a spoke,
-#' then follow its sector outward. Empty space after Service means the
-#' records stop there. Open profiles have no closing edge or area.
+#' @section Example 1. Customer support:
+#' \if{html}{\figure{tickets.png}{options: width="640" alt="Support volume and target rates"}}
+#' [radar_tickets] has one row per ticket. Delivery accounts for 320 of
+#' 1,000 tickets (32 percent). Of those, 200 concern delays, including 120
+#' local deliveries. The same spoke shows that 85 percent received a reply
+#' in one hour but only 45 percent were solved within a day. Shorter paths
+#' stop at their last recorded level. The two profiles stay open.
 #'
 #' @section Example 2. Differential expression:
 #' \if{html}{\figure{enrichment.png}{options: width="640" alt="Five enriched subcategories with representative pathways"}}
@@ -51,12 +53,14 @@
 #'   [sunburst_color_gradient()] map numeric node averages. Append 2 for
 #'   diverging scales or n for multiple stops. fil means fill. col and
 #'   colour mean color. All forms are listed on the linked scale page.
-#' * [theme_radar_sunburst()] sets the default style. [theme_radsun_paper()]
+#' * [theme_radar_sunburst()] sets the default style. [theme_radsun_classic()]
+#'   selects it explicitly. [theme_radsun_standard()] adds pale circular bands.
+#'   [theme_radsun_paper()]
 #'   uses light dotted guides, [theme_radsun_night()] adds alternating bands
 #'   and [theme_radsun_report()] prioritises first-level comparisons.
 #' * [radar_sunburstly()] creates an optional interactive Plotly widget.
 #'   Use ggplot2::ggsave() to save a static chart.
-#' @example inst/examples/school.R
+#' @example inst/examples/tickets.R
 #' @example inst/examples/enrichment.R
 #' @aliases radarsunburst
 "_PACKAGE"

@@ -76,7 +76,8 @@ block_layers <- function(nodes, radii, palette, border, width, z, titles, update
         if (use) rows$sunburst_colour <- nodes$sunburst_colour[match(rows$node, nodes$id)] else
           fields <- c(fields, "colour")
         paths <- fixed_layers("borders", ggplot2::geom_path, rows,
-                              ggplot2::aes(group = .data$id), fields)
+                              ggplot2::aes(group = .data$id), fields,
+                              show.legend = if (use) NA else FALSE)
         if (use) paths <- lapply(paths, map_border)
         layers <- c(layers, paths)
       }

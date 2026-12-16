@@ -21,57 +21,207 @@
 \alias{sunburst_colour_gradientn}
 \title{Map node summaries to fill, border colour or opacity}
 \usage{
-sunburst_fill_gradient(...)
+sunburst_fill_gradient(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#132B43",
+  high = "#56B1F7",
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_fill_gradient2(...)
+sunburst_fill_gradient2(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#832424",
+  mid = "white",
+  high = "#3A3A98",
+  midpoint = 0,
+  space = "Lab",
+  na.value = "grey50",
+  transform = "identity",
+  guide = "colourbar"
+)
 
-sunburst_fill_gradientn(...)
+sunburst_fill_gradientn(
+  name = ggplot2::waiver(),
+  ...,
+  colours,
+  values = NULL,
+  colors,
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_color_gradient(..., guide = "colourbar")
+sunburst_color_gradient(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#132B43",
+  high = "#56B1F7",
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_color_gradient2(..., guide = "colourbar")
+sunburst_color_gradient2(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#832424",
+  mid = "white",
+  high = "#3A3A98",
+  midpoint = 0,
+  space = "Lab",
+  na.value = "grey50",
+  transform = "identity",
+  guide = "colourbar"
+)
 
-sunburst_color_gradientn(..., guide = "colourbar")
+sunburst_color_gradientn(
+  name = ggplot2::waiver(),
+  ...,
+  colours,
+  values = NULL,
+  colors,
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
 sunburst_alpha_gradient(low = 0.25, high = 1, ...)
 
 sunburst_alpha_gradient2(low = 0.25, mid = 0.65, high = 1, midpoint = 0, ...)
 
-sunburst_alpha_gradientn(alphas, values = NULL, ...)
+sunburst_alpha_gradientn(alphas, values = NULL, ..., na.value = NA_real_)
 
-sunburst_fil_gradient(...)
+sunburst_fil_gradient(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#132B43",
+  high = "#56B1F7",
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_col_gradient(..., guide = "colourbar")
+sunburst_col_gradient(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#132B43",
+  high = "#56B1F7",
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_colour_gradient(..., guide = "colourbar")
+sunburst_colour_gradient(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#132B43",
+  high = "#56B1F7",
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_fil_gradient2(...)
+sunburst_fil_gradient2(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#832424",
+  mid = "white",
+  high = "#3A3A98",
+  midpoint = 0,
+  space = "Lab",
+  na.value = "grey50",
+  transform = "identity",
+  guide = "colourbar"
+)
 
-sunburst_col_gradient2(..., guide = "colourbar")
+sunburst_col_gradient2(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#832424",
+  mid = "white",
+  high = "#3A3A98",
+  midpoint = 0,
+  space = "Lab",
+  na.value = "grey50",
+  transform = "identity",
+  guide = "colourbar"
+)
 
-sunburst_colour_gradient2(..., guide = "colourbar")
+sunburst_colour_gradient2(
+  name = ggplot2::waiver(),
+  ...,
+  low = "#832424",
+  mid = "white",
+  high = "#3A3A98",
+  midpoint = 0,
+  space = "Lab",
+  na.value = "grey50",
+  transform = "identity",
+  guide = "colourbar"
+)
 
-sunburst_fil_gradientn(...)
+sunburst_fil_gradientn(
+  name = ggplot2::waiver(),
+  ...,
+  colours,
+  values = NULL,
+  colors,
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_col_gradientn(..., guide = "colourbar")
+sunburst_col_gradientn(
+  name = ggplot2::waiver(),
+  ...,
+  colours,
+  values = NULL,
+  colors,
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 
-sunburst_colour_gradientn(..., guide = "colourbar")
+sunburst_colour_gradientn(
+  name = ggplot2::waiver(),
+  ...,
+  colours,
+  values = NULL,
+  colors,
+  space = "Lab",
+  na.value = "grey50",
+  guide = "colourbar"
+)
 }
 \arguments{
-\item{...}{Other scale arguments such as name, limits, breaks, labels,
+\item{name}{Optional legend title as in ggplot2.}
+
+\item{...}{Other ggplot2 scale arguments such as limits, breaks, labels,
 na.value and transform. For fill and border scales see
 \code{\link[ggplot2:scale_gradient]{ggplot2::scale_fill_gradient()}} for low, high, mid, midpoint, colours
 (or colors), values and space. Use named arguments.}
 
-\item{guide}{A guide object, "colourbar" or "none" for border gradients.}
+\item{low, mid, high}{Colours at the low, middle and high stops. For the alpha
+scales these are opacities between zero and one. The colour defaults
+match ggplot2's muted red, white and muted blue for gradient2.}
 
-\item{low, mid, high}{Opacities between zero and one at the low, middle and high stops.}
+\item{space, na.value, transform}{Colour interpolation space (Lab), colour or opacity for
+missing values, and scale transformation as in ggplot2.}
 
-\item{midpoint}{Numeric centre of a diverging opacity scale in transformed units.}
+\item{guide}{A guide object, "colourbar" or "none".}
 
-\item{alphas}{At least two finite opacity stops between zero and one.}
+\item{midpoint}{Numeric centre of a diverging scale. For colours it is in data units,
+for opacity it is in transformed units.}
+
+\item{colours, colors}{Two or more colour strings for gradientn. Use one spelling.}
 
 \item{values}{Increasing stop positions from zero to one. NULL spaces them evenly.}
+
+\item{alphas}{At least two finite opacity stops between zero and one.}
 }
 \value{
 A ggplot2 scale. Add with plus after the component.
@@ -89,6 +239,6 @@ d <- data.frame(k = LETTERS[1:4], x = 1:4, y = c(-1, 0, 1, 2))
 p <- ggplot2::ggplot(d, ggplot2::aes(hierarchy = k, metrics = x,
   sunburst_fil = y, sunburst_col = x, sunburst_alpha = x)) + geom_radsun()
 p + sunburst_fill_gradient2(midpoint = 0) +
-  sunburst_color_gradient(low = "grey80", high = "black") +
+  sunburst_color_gradient2(low = "navy", mid = "grey85", high = "brown", midpoint = 2) +
   sunburst_alpha_gradientn(alphas = c(.4, .9, 1))
 }

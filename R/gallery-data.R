@@ -1,3 +1,22 @@
+#' Simulated customer support tickets
+#'
+#' A thousand tickets in five mutually exclusive primary categories.
+#' Each ticket contributes once. The two target flags are coded as 0 or 100
+#' so a column mean is the percentage meeting the target. Times, shares
+#' and outcomes are illustrative and cannot support operational inference.
+#' @format A data frame with 1,000 rows and six columns:
+#' \describe{
+#'   \item{category, issue, detail}{Primary category and two optional subdivisions.
+#'     Missing values terminate a path.}
+#'   \item{id}{Unique ticket identifier.}
+#'   \item{reply}{First response within one hour (100 for yes and 0 for no).}
+#'   \item{solved}{Resolved within 24 hours (100 for yes and 0 for no).}
+#' }
+#' @source Deterministic fictional teaching data. See data-raw/tickets.R.
+#' @examples
+#' radar_sunburst(radar_tickets, "reply", hierarchy = "category")
+"radar_tickets"
+
 #' Assessment tasks shared by two fictional classes
 #'
 #' Eighteen fictional tasks with different levels of detail. Every row is

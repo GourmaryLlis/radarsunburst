@@ -56,6 +56,10 @@ ggplot_add.radsun_rule <- function(object, plot, object_name = NULL, ...) {
     params$rules$nodes <- if (is.null(old)) object$value else utils::modifyList(old, object$value)
   } else {
     key <- if (length(object$path)) path_id(object$path) else "ROOT"
+    if (length(object$path) && !key %in% summary$nodes$parent_id) {
+      stop("Unknown or terminal parent path: ", paste(object$path, collapse = " / "),
+           ". Choose a node with children.", call. = FALSE)
+    }
     params$rules[[type]][[key]] <- object$value
   }
   refresh_radsun(plot, params, if (type == "nodes") summary)

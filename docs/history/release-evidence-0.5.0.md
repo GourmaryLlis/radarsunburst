@@ -1,0 +1,21 @@
+# radarsunburst 0.5.0 technical review
+
+16 December 2026. Previous [0.4.0 evidence](release-evidence-0.4.0.md).
+Source archive radarsunburst_0.5.0.tar.gz, SHA-256
+`bf31979d463c8dc67f7feb875d3e2b77492f176f9e198fa835d1cc39a743b8e9`.
+
+| Stage | Status and evidence |
+| --- | --- |
+| Implementation and documentation | Complete. Illustrated package help, English datasets, executable examples and vignette |
+| Local testthat | 819 passed, 0 failed, 0 errors, 0 warnings, 0 skips |
+| Windows release R 4.6.1 | release/run-jnvrzsin, 0 errors, 0 warnings, 1 NOTE (New submission) |
+| Windows R-devel r90643 | devel/artifact-kyusb0ds, identical tarball, same result |
+| Installed examples | R 4.4.3, ggplot2 4.0.2. Help search, vignette and 43 exported calls exercised |
+| Compatibility | ggplot2 3.5.0 smoke checks including the new channels. Plotly may move horizontal legend keys |
+| Interaction | Offline Chrome hover and series hide/restore checked in both case studies |
+| Publication | Pending maintainer visual, attribution and rights review. No submission |
+
+Run `tools/check.ps1 -Runtime release` then `tools/check.ps1 -Runtime devel -Tarball <archive>`.
+Logs are under the adjacent radarsunburst-checks workspace in each run's
+radarsunburst.Rcheck/00check.log. GitHub Actions creates its own artifact.
+See [performance and invariants](../properties.md).

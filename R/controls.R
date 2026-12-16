@@ -26,8 +26,12 @@ algorithm_radar_manual <- function(fun) {
 }
 
 modifier <- function(type, value, path = character()) {
-  if (!is.character(path) || anyNA(path) || any(!nzchar(path))) {
+  if (!is.character(path) || !is.null(dim(path)) || anyNA(path) || any(!nzchar(trimws(path)))) {
     stop("Use a character `path` without missing or blank names.", call. = FALSE)
+  }
+  if (type == "order" && (!is.character(value) || !is.null(dim(value)) ||
+      !length(value) || anyNA(value) || any(!nzchar(trimws(value))) || anyDuplicated(value))) {
+    stop("Use a non-empty order of distinct observed siblings.", call. = FALSE)
   }
   structure(list(type = type, value = value, path = unname(path)), class = "radsun_rule")
 }
@@ -53,7 +57,7 @@ modifier <- function(type, value, path = character()) {
 #' p + radius_layer_manual("A", c(a = 2, b = 1), unit = "radius")
 #' @export
 radius_root_manual <- function(values, unit = "degree") {
-  modifier("width", list(values = values, unit = match.arg(unit, c("degree", "radius"))))
+  modifier("width", list(values = values, unit = choice(unit, c("degree", "radius"), "unit")))
 }
 
 #' @rdname radius_root_manual
@@ -101,8 +105,9 @@ order_layer2_manual <- function(path, order) order_layer_manual(layer_path(path,
 
 sibling_order <- function(labels, order) {
   if (is.null(order)) return(labels)
-  if (!is.character(order) || anyDuplicated(order) || !all(order %in% labels)) {
-    stop("`order` must list distinct observed siblings.", call. = FALSE)
+  if (!all(order %in% labels)) {
+    stop("`order` must list distinct observed siblings. Unknown: ",
+         paste(setdiff(order, labels), collapse = ", "), ".", call. = FALSE)
   }
   c(order, setdiff(labels, order))
 }

@@ -1,6 +1,8 @@
 # Performance and invariants
 
-## Measurements
+For 0.6.0, see [input checks, coverage and limitations](validation.md).
+
+## Historical measurements and evidence for 0.4.0 and 0.5.0
 
 On the same Windows machine with R 4.4.3 and ggplot2 4.0.2, run
 `Rscript --vanilla tools/benchmark.R` against each installed version in a

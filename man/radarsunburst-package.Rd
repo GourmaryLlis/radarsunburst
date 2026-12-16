@@ -23,12 +23,14 @@ Polygon area depends on axis order and is not an overall score.
 Leave group unset unless using legacy group-by-metric means.
 }
 
-\section{Example 1. Assessment tasks}{
+\section{Example 1. Customer support}{
 
-\if{html}{\figure{school.png}{options: width="640" alt="Two school classes on an open radar"}}
-\link{radar_school} ends at three different depths. Read each line at a spoke,
-then follow its sector outward. Empty space after Service means the
-records stop there. Open profiles have no closing edge or area.
+\if{html}{\figure{tickets.png}{options: width="640" alt="Support volume and target rates"}}
+\link{radar_tickets} has one row per ticket. Delivery accounts for 320 of
+1,000 tickets (32 percent). Of those, 200 concern delays, including 120
+local deliveries. The same spoke shows that 85 percent received a reply
+in one hour but only 45 percent were solved within a day. Shorter paths
+stop at their last recorded level. The two profiles stay open.
 }
 
 \section{Example 2. Differential expression}{
@@ -65,7 +67,9 @@ Use \code{\link[=radius_layer1_manual]{radius_layer1_manual()}} and \code{\link[
 \code{\link[=sunburst_color_gradient]{sunburst_color_gradient()}} map numeric node averages. Append 2 for
 diverging scales or n for multiple stops. fil means fill. col and
 colour mean color. All forms are listed on the linked scale page.
-\item \code{\link[=theme_radar_sunburst]{theme_radar_sunburst()}} sets the default style. \code{\link[=theme_radsun_paper]{theme_radsun_paper()}}
+\item \code{\link[=theme_radar_sunburst]{theme_radar_sunburst()}} sets the default style. \code{\link[=theme_radsun_classic]{theme_radsun_classic()}}
+selects it explicitly. \code{\link[=theme_radsun_standard]{theme_radsun_standard()}} adds pale circular bands.
+\code{\link[=theme_radsun_paper]{theme_radsun_paper()}}
 uses light dotted guides, \code{\link[=theme_radsun_night]{theme_radsun_night()}} adds alternating bands
 and \code{\link[=theme_radsun_report]{theme_radsun_report()}} prioritises first-level comparisons.
 \item \code{\link[=radar_sunburstly]{radar_sunburstly()}} creates an optional interactive Plotly widget.
@@ -77,20 +81,36 @@ Use ggplot2::ggsave() to save a static chart.
 library(ggplot2)
 library(radarsunburst)
 
-# One row per task. The first ring allocates 180 degrees by task count.
-school <- ggplot(radar_school, aes(hierarchy = c(subject, topic, item),
-                                  metrics = c(A, B))) +
-  geom_radsun(style = "semicircle", radar_radius = 1.65,
+# Each ticket is counted once. A mean of 0/100 flags is a percentage.
+tickets <- ggplot(radar_tickets,
+  aes(hierarchy = c(category, issue, detail), metrics = c(reply, solved))) +
+  geom_radsun(style = "semicircle", radius = "count", radar_radius = 1.65, radar_gap = .1,
+              sunburst_radii = c(1.75, 2.52, 3.2, 3.8),
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
-              metric_labels = c("Class A", "Class B")) +
-  theme_radsun_paper(base_size = 12) +
-  labs(title = "Where do the two classes differ?",
-       subtitle = "Mean score out of 100    /    Wider subjects contain more tasks",
-       fill = "Subject", colour = "Mean score",
-       caption = "Read outwards from subject to topic to task. Service has no subgroups.") +
+              metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+  theme_radsun_standard(base_size = 12) +
+  labs(title = "Which support queues fall behind?",
+       subtitle = "1,000 simulated tickets   /   Arc width shows share of all tickets",
+       fill = "Primary issue", colour = "Tickets meeting target (\%)",
+       caption = "Each ticket has one primary issue. A shorter branch has no further breakdown.") +
   theme(plot.caption = element_text(hjust = 0), plot.title.position = "plot",
         plot.caption.position = "plot")
-school
+
+# Show each root's share of all tickets and the actual counts beneath it.
+nodes <- radsun_extract(tickets, "nodes")
+labels <- list()
+for (i in seq_len(nrow(nodes))) {
+  amount <- if (nodes$level[i] == 1) {
+    sprintf("\%.0f\%\%", 100 * nodes$global_proportion[i])
+  } else as.character(nodes$count[i])
+  if (nodes$label[i] \%in\% c("Delivery", "Overseas", "Account", "Profile")) {
+    labels[[paste0("angle", i)]] <- (180 - nodes$midpoint[i] * 180 / pi) \%\% 180 - 90
+  }
+  labels[[paste0("path", i)]] <- nodes$path[[i]]
+  labels[[paste0("label", i)]] <- paste(nodes$label[i], amount, sep = "\n")
+}
+tickets <- tickets + do.call(sunburst_label_manual, labels)
+tickets
 library(ggplot2)
 library(radarsunburst)
 

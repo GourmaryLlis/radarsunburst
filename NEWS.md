@@ -1,3 +1,17 @@
+# radarsunburst 0.6.0
+
+* Replace the lead example with 1,000 simulated support tickets. Each
+  ticket belongs to a single primary category and carries two target flags.
+  radar_school remains available to existing users.
+* Expose low, mid, high and midpoint on diverging border and fill scales.
+* Support every subset of inner, outer, start and end edges. Preserve
+  numeric codes 0 through 6 and the depth-dependent internal preset.
+* Add theme_radsun_standard() and theme_radsun_classic(). The original
+  theme_radar_sunburst() entry point remains available.
+* Report invalid paths, aliases, colours, dimensions and callback contexts
+  earlier. Spell out enumerated options fully. Partial matches and empty
+  manual orders are rejected. Numeric NaN identifiers now count as missing.
+
 # radarsunburst 0.5.0
 
 * Map sector alpha, fill and borders independently. New gradient, gradient2
