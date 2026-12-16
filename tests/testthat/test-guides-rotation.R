@@ -82,7 +82,7 @@ test_that("Plotly includes trained swatches and honours hidden guides", {
                                         "category:sunburst_colour"))
   opacity <- keys[categories == "category:alpha"]
   expect_equal(vapply(opacity, function(t) t$name, ""), c("Low","Med","High"))
-  expect_equal(vapply(opacity, function(t) t$marker$opacity, 0), c(.25,.625,1))
+  expect_equal(vapply(opacity, function(t) t$marker$opacity, 0), c(.1,.55,1))
   expect_gt(length(w$x$layout$annotations), 0)
   w <- radar_sunburstly(p + ggplot2::theme(legend.position = "none"))
   expect_false(w$x$layout$showlegend)

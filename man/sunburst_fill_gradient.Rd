@@ -89,9 +89,9 @@ sunburst_color_gradientn(
   guide = "colourbar"
 )
 
-sunburst_alpha_gradient(low = 0.25, high = 1, ...)
+sunburst_alpha_gradient(low = 0.1, high = 1, ...)
 
-sunburst_alpha_gradient2(low = 0.25, mid = 0.65, high = 1, midpoint = 0, ...)
+sunburst_alpha_gradient2(low = 0.1, mid = 0.55, high = 1, midpoint = 0, ...)
 
 sunburst_alpha_gradientn(alphas, values = NULL, ..., na.value = NA_real_)
 
@@ -206,7 +206,9 @@ na.value and transform. For fill and border scales see
 (or colors), values and space. Use named arguments.}
 
 \item{low, mid, high}{Colours at the low, middle and high stops. For the alpha
-scales these are opacities between zero and one. The colour defaults
+scales these are opacities between zero and one. The two-stop scale
+defaults to 0.1 and 1. The diverging scale uses 0.55 at its midpoint.
+The colour defaults
 match ggplot2's muted red, white and muted blue for gradient2.}
 
 \item{space, na.value, transform}{Colour interpolation space (Lab), colour or opacity for

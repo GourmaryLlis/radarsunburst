@@ -53,14 +53,14 @@ g <- ggplot(d, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
 g + sunburst_fill_gradient2(low = "#61B4D9", mid = "white",
                             high = "#FF975A", midpoint = 0) +
   sunburst_color_gradient(low = "#ABB4B8", high = "#122C46") +
-  sunburst_alpha_gradient(low = .55, high = 1)
+  sunburst_alpha_gradient(low = .1, high = 1)
 g + sunburst_fill_gradient(low = "ivory", high = "coral") +
   sunburst_color_gradient2(low = "navy", mid = "grey80", high = "brown",
                            midpoint = 75) +
   sunburst_alpha_gradient2(low = .4, mid = 1, high = .6, midpoint = 75)
 g + sunburst_fill_gradientn(colors = c("skyblue", "white", "tan")) +
   sunburst_color_gradientn(colours = c("navy", "grey", "black")) +
-  sunburst_alpha_gradientn(c(.5, .95, 1), values = c(0, .3, 1))
+  sunburst_alpha_gradientn(c(.1, .55, 1), values = c(0, .3, 1))
 
 # 07 | Every spelling is callable
 g + sunburst_fil_gradient() + sunburst_col_gradient()

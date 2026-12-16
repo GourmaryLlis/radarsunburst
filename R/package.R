@@ -21,7 +21,9 @@
 #' [radar_tickets] has one row per ticket. Delivery accounts for 320 of
 #' 1,000 tickets (32 percent). Of those, 200 concern delays, including 120
 #' local deliveries. The same spoke shows that 85 percent received a reply
-#' in one hour but only 45 percent were solved within a day. Darker sectors have higher 24-hour resolution rates. Shorter paths
+#' in one hour but only 45 percent were solved within a day. Opacity shows
+#' this rate separately for each sector. For delays it is 34 percent overall,
+#' 10 percent overseas and 50 percent locally. Shorter paths
 #' stop at their last recorded level. The two profiles stay open.
 #'
 #' @section Example 2. Differential expression:
@@ -29,8 +31,10 @@
 #'
 #' [radar_enrichment] uses paired GEO lung samples. Compare like-coloured
 #' points across systems. The two profiles have different units.
-#' Opacity represents pathway rich factor. The three legend swatches
-#' correspond to 8, 12 and 16 percent. Only five subcategories passed BH adjustment. Stars denote pathways
+#' Opacity shows absolute log2 fold change per gene. The inner rings use
+#' the mean across displayed hits, counting repeated hits in each pathway.
+#' Grey means no qualifying hit. Only five subcategories passed BH adjustment.
+#' Stars denote pathways
 #' independently passing that test. The gap beyond Axon guidance means
 #' no hit reached the stricter display threshold. See the dataset help
 #' for sampling, filtering and sources. Both scripts are installed under

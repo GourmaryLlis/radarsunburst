@@ -1,5 +1,14 @@
 # Validation and diagnostic guide
 
+## 0.7.1 checks
+
+- Both case studies reach alpha 0.1 and 1 in the built sectors and Plotly
+  polygons. The legends show resolution percentages and absolute log2 fold changes. Each example
+  trains its own scale, so compare opacity within a chart.
+- The [gradient tests](../tests/testthat/test-gradients.R) cover the default
+  endpoints, the diverging midpoint, manual overrides and within-branch variation. All 1,232
+  expectations passed. The cross-check verified 405 combinations.
+
 ## 0.7.0 checks
 
 - The [rotation and guide tests](../tests/testthat/test-guides-rotation.R)

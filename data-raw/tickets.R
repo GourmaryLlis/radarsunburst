@@ -5,19 +5,22 @@ mix <- data.frame(
   issue = c("Delay", "Delay", "Missing", "Payment", "Payment", "Invoice",
             "Refund", "Exchange", "Login", "Profile", NA),
   detail = c("Local", "Overseas", NA, "Card", "Wallet", rep(NA, 6)),
-  tickets = c(120, 80, 120, 100, 50, 90, 125, 75, 90, 70, 80)
+  tickets = c(120, 80, 120, 100, 70, 70, 130, 90, 80, 60, 80)
 )
-radar_tickets <- mix[rep(seq_len(nrow(mix)), mix$tickets), 1:3]
+leaf <- rep(seq_len(nrow(mix)), mix$tickets)
+radar_tickets <- mix[leaf, 1:3]
 rownames(radar_tickets) <- NULL
 radar_tickets$id <- sprintf("T%04d", seq_len(nrow(radar_tickets)))
-group <- match(radar_tickets$category, unique(mix$category))
-n <- tabulate(group)[group]
-index <- ave(seq_along(group), group, FUN = seq_along)
-# Both multipliers are coprime with every category size. Each value 0..n-1
-# occurs once per category, so the two marginals have exact counts.
-flag <- function(step, rates) 100 * ((index * step) %% n < n * rates[group] / 100)
-radar_tickets$reply <- flag(37, c(85, 70, 90, 55, 75))
-radar_tickets$solved <- flag(43, c(45, 85, 60, 90, 55))
+# Assign outcomes at the most detailed level. Parent rates then follow
+# from the ticket counts, even when children have very different outcomes.
+index <- sequence(mix$tickets)
+flag <- function(step, counts) {
+  stopifnot(length(counts) == nrow(mix), all(counts >= 0 & counts <= mix$tickets))
+  # Both steps are coprime to every leaf size. Spread successes over IDs.
+  100 * ((index * step) %% mix$tickets[leaf] < counts[leaf])
+}
+radar_tickets$reply <- flag(37, c(110, 64, 98, 76, 43, 49, 114, 84, 48, 29, 60))
+radar_tickets$solved <- flag(43, c(60, 8, 76, 95, 21, 32, 54, 78, 72, 26, 66))
 stopifnot(nrow(radar_tickets) == 1000, !anyDuplicated(radar_tickets$id))
 write.csv(radar_tickets, "data-raw/tickets.csv", row.names = FALSE)
 save(radar_tickets, file = "data/radar_tickets.rda", version = 3)

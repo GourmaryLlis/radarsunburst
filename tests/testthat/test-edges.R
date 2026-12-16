@@ -76,7 +76,7 @@ test_that("ticket shares, nested denominators and binary rates can be reconstruc
   p <- radar_sunburst(d, c("reply","solved"), hierarchy = c("category","issue","detail"),
                       style = "semicircle")
   n <- radsun_extract(p, "nodes")
-  expect_equal(n$count[n$level == 1], c(320,240,200,160,80))
+  expect_equal(n$count[n$level == 1], c(320,240,220,140,80))
   expect_equal(n$degrees[n$label == "Delivery"], 57.6)
   expect_equal(n$parent_proportion[n$label == "Delay"], .625)
   expect_equal(n$global_proportion[n$label == "Local"], .12)

@@ -13,7 +13,9 @@
 #'   (or colors), values and space. Use named arguments.
 #' @param name Optional legend title as in ggplot2.
 #' @param low,mid,high Colours at the low, middle and high stops. For the alpha
-#'   scales these are opacities between zero and one. The colour defaults
+#'   scales these are opacities between zero and one. The two-stop scale
+#'   defaults to 0.1 and 1. The diverging scale uses 0.55 at its midpoint.
+#'   The colour defaults
 #'   match ggplot2's muted red, white and muted blue for gradient2.
 #' @param colours,colors Two or more colour strings for gradientn. Use one spelling.
 #' @param space,na.value,transform Colour interpolation space (Lab), colour or opacity for
@@ -133,14 +135,14 @@ check_stops <- function(stops, values) {
 
 #' @rdname sunburst_fill_gradient
 #' @export
-sunburst_alpha_gradient <- function(low = .25, high = 1, ...) {
+sunburst_alpha_gradient <- function(low = .1, high = 1, ...) {
   opacity_stops(low, high)
   sunburst_alpha_gradientn(c(low, high), ...)
 }
 
 #' @rdname sunburst_fill_gradient
 #' @export
-sunburst_alpha_gradient2 <- function(low = .25, mid = .65, high = 1, midpoint = 0, ...) {
+sunburst_alpha_gradient2 <- function(low = .1, mid = .55, high = 1, midpoint = 0, ...) {
   opacity_stops(low, mid, high)
   if (!is_number(midpoint)) {
     stop("Use one finite midpoint.", call. = FALSE)

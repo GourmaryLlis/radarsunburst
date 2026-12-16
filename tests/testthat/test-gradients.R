@@ -60,3 +60,38 @@ test_that("an opacity mapping persists in interactive polygon traces", {
   expect_equal(length(sectors), nrow(radsun_extract(p,"nodes")))
   expect_gt(length(unique(vapply(sectors, function(t) t$fillcolor, ""))), 5)
 })
+
+test_that("opacity spans the observed sector range and respects custom settings", {
+  for (scale in list(sunburst_alpha_gradient(), sunburst_alpha_gradient2())) {
+    scale$train(c(-2, 0, 2))
+    expect_equal(scale$map(c(-2, 0, 2)), c(.1, .55, 1))
+  }
+  custom <- sunburst_alpha_gradient(low = .48, high = .92, limits = c(0, 10))
+  expect_equal(custom$map(c(0, 5, 10)), c(.48, .70, .92))
+})
+
+test_that("the gallery maps opacity within branches and displays every sector", {
+  for (name in c("tickets", "enrichment")) {
+    env <- new.env()
+    sys.source(system.file("examples", paste0(name, ".R"), package = "radarsunburst"), env)
+    b <- ggplot2::ggplot_build(env[[name]])
+    n <- radsun_extract(b, "nodes")
+    roles <- radsun_extract(b, "layers")
+    blocks <- do.call(rbind, lapply(roles$index[roles$role == "blocks"], function(i) b$data[[i]]))
+    expect_equal(range(blocks$alpha), c(.1, 1))
+    expect_equal(nrow(b$data[[roles$index[roles$role == "labels"]]]), nrow(n))
+    if (name == "tickets") {
+      expect_equal(n$label[n$level == 1], c("Delivery", "Account", "Other", "Returns", "Billing"))
+      expect_equal(n$midpoint[n$label == "Other"], 0, tolerance = 1e-10)
+      expect_equal(n$sunburst_alpha[match(c("Delivery", "Delay", "Overseas", "Local"), n$label)],
+                   c(45, 34, 10, 50))
+      expect_equal(length(unique(blocks$alpha)), nrow(n))
+    } else {
+      d <- radar_enrichment
+      expect_equal(n$sunburst_alpha[n$label == "Immune"], mean(abs(d$logFC[d$system == "Immune"])))
+      expect_equal(n$label[is.na(n$sunburst_alpha)], "Axon guidance")
+      expect_equal(unique(n$sunburst_alpha[n$label == "IL6"]), unique(abs(d$logFC[which(d$gene == "IL6")])))
+      expect_equal(length(unique(n$sunburst_alpha[n$level == 3])), 21L)
+    }
+  }
+})

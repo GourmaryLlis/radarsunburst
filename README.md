@@ -23,6 +23,11 @@ a reply within an hour, yet only **45%** were solved within a day. The largest
 queue has the lowest 24-hour resolution rate. Delays alone account for one
 in five tickets across all queues.
 
+**Read the shading within Delivery.** Only 8 of 80 overseas delays (10%)
+were resolved in a day, compared with 60 of 120 local delays (50%).
+Together that gives Delay **68/200 = 34%**. The parent sector uses all
+200 tickets, so the larger local group has more influence.
+
 [Run the ticket example](inst/examples/tickets.R) · [See the 1,000 rows](data-raw/tickets.csv) · [Jump to installation](#installation)
 
 ## When is this chart useful?
@@ -57,7 +62,7 @@ remotes::install_github("diamondten8/radarsunburst", build_vignettes = TRUE)
 ```
 
 Building the vignette needs knitr, rmarkdown and Pandoc. For a local source archive
-use `install.packages("radarsunburst_0.7.0.tar.gz", repos = NULL, type = "source")`.
+use `install.packages("radarsunburst_0.7.1.tar.gz", repos = NULL, type = "source")`.
 
 ## Draw your first chart
 
@@ -73,12 +78,18 @@ for one ticket. Their percentages do not need to sum to 100.
 ```r
 library(ggplot2)
 base <- ggplot(radar_tickets, aes(
-  hierarchy = c(category, issue, detail), metrics = c(reply, solved)
+  hierarchy = c(category, issue, detail), metrics = c(reply, solved),
+  sunburst_alpha = solved
 ))
 tickets <- base +
   geom_radsun(style = "semicircle", radar_radius = 1.65,
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+  order_root_manual(c("Delivery", "Account", "Other", "Returns", "Billing")) +
+  order_layer1_manual("Account", c("Profile", "Login")) +
+  order_layer1_manual("Billing", c("Invoice", "Payment")) +
+  order_layer2_manual(c("Delivery", "Delay"), c("Overseas", "Local")) +
+  sunburst_alpha_gradient(name = "Solved in 24 h (%)") +
   theme_radsun_standard() +
   labs(title = "Which support queues fall behind?",
        fill = "Primary issue", colour = "Tickets meeting target (%)")
@@ -108,8 +119,10 @@ the two measures have different units.
 
 The five inner sectors are deliberately equal in angle. Each shows the two
 pathways with the smallest P values in its subcategory. An asterisk marks
-a pathway that independently passed BH correction. Opacity encodes pathway
-rich factor. The outer ring shows all hits with |log₂ fold change| ≥ 2.
+a pathway that independently passed BH correction. The outer ring shows all
+hits with |log₂ fold change| ≥ 2. Darker genes have larger absolute changes.
+Each inner sector averages the displayed hits beneath it, counting a gene
+once per pathway in which it appears. Grey indicates no qualifying hit.
 Axon guidance has no hit above that threshold. The filter only affects what
 is shown. The profiles use the full tested sets.
 
@@ -137,14 +150,28 @@ labels. See `?radar_enrichment` for the tested universe and
 | Fine guides, open markers | Alternating bands, radial labels | Wide roots, square markers |
 
 ```r
-p <- base + geom_radsun(radar_radius = 1.5, radar_limits = c(0, 100),
-                        metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
-  labs(title = "Support targets", fill = "Category", colour = "Rate (%)")
-p + theme_radsun_classic()
-p + theme_radsun_standard()
-p + theme_radsun_paper()
-p + theme_radsun_night()
-p + theme_radsun_report()
+support_plot <- function(preset) {
+  # Pair faint blocks with dark text, reversing both for the night theme.
+  dark <- preset == "night"
+  ink <- if (dark) "white" else "#081829"
+  p <- base +
+    geom_radsun(radar_radius = 1.5, radar_limits = c(0, 100),
+                label_colour = ink, metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+    sunburst_alpha_gradient(name = "Solved (%)", breaks = c(10, 50, 95)) +
+    guides(alpha = guide_legend(override.aes = list(fill = ink))) +
+    theme_radar_sunburst(preset = preset) +
+    labs(title = "Support targets", fill = "Category", colour = "Rate (%)")
+  if (preset == "report") {
+    p <- p + sunburst_font_manual(
+      path1 = c("Billing", "Payment", "Card"), colour1 = "white",
+      path2 = c("Returns", "Exchange"), colour2 = "white",
+      path3 = c("Account", "Login"), colour3 = "white",
+      path4 = "Other", colour4 = "white")
+  }
+  p
+}
+support_plot("standard")
+support_plot("night")
 ```
 
 For an open profile choose `style = "fan"` or `"semicircle"`. Both keep
@@ -182,7 +209,7 @@ ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, sol
   geom_radsun(radar_limits = c(0, 100), label_colour = "black") +
   sunburst_fill_gradient2(low = "#71B6CC", mid = "white", high = "#EE9D65") +
   sunburst_color_gradient2(low = "navy", mid = "grey85", high = "brown", midpoint = 75) +
-  sunburst_alpha_gradientn(c(.6, .75, 1)) + theme_radsun_paper()
+  sunburst_alpha_gradientn(c(.1, .55, 1)) + theme_radsun_paper()
 
 tickets + sunburst_color_manual(
   margin = "none", path1 = c("Delivery", "Delay"),
@@ -193,6 +220,11 @@ tickets + sunburst_color_manual(
 Use any subset of the four edges, `inner`, `outer`, `start` and `end`.
 Start and end follow clockwise order. Neighbours may draw shared edges.
 See `?sunburst_color_manual` for the numeric codes and global presets.
+
+By default, `sunburst_alpha_gradient()` maps the lowest observed sector value
+to 10% opacity and the highest to 100%. For comparisons across plots, give
+them the same input range, for example `limits = c(0, 100)` for percentages.
+The legend shows data values, not opacity settings.
 
 A numeric sector mapping takes the mean of all non-missing observations under
 the path. Discrete fill and border mappings use the most frequent label,

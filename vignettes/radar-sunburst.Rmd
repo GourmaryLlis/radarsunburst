@@ -24,8 +24,11 @@ The central points use different denominators. Delivery received 272 replies
 within an hour and 144 resolutions within a day. Dividing by 320 gives 85%
 and 45%. Both flags can be true for one ticket, so the two rates need not
 add to 100%. Opacity shows the resolution rate within each block.
+For Delay, the 8 overseas and 60 local successes give 68/200 = 34%.
+The order controls place the deepest branches at the ends. Each side
+of Other contains 460 tickets, keeping that short branch centred.
 
-```{r tickets, fig.width=11.6, fig.height=6.3, code=readLines(system.file("examples", "tickets.R", package="radarsunburst"))}
+```{r tickets, fig.width=11.6, fig.height=5.95, code=readLines(system.file("examples", "tickets.R", package="radarsunburst"))}
 ```
 
 ## Second example: follow significant subcategories to genes
@@ -36,8 +39,12 @@ no gene passed the stricter display threshold. See `?radar_enrichment`
 for the paired design, tested universe and multiple-testing correction.
 The inner labels abbreviate the KEGG classes. A viral binding label does
 not establish infection. Different units share a numeric axis, so compare
-points of the same colour. Opacity is the mean pathway RF over displayed
-rows at each node and is separate from the radar statistics.
+points of the same colour. Opacity uses each gene's absolute log2 fold change.
+Inner rings average these magnitudes over displayed hits. A gene shown
+in two pathways contributes twice to their shared parent. A single hit
+has the same shade as its pathway. Grey marks a missing mean.
+The first 38% of the observed range gets more contrast because many
+of the displayed changes are close to the threshold.
 
 ```{r enrichment, fig.width=11.6, fig.height=10.2, dpi=180, out.width='100%', code=readLines(system.file("examples", "enrichment.R", package="radarsunburst"))}
 ```
@@ -79,7 +86,7 @@ ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, sol
   geom_radsun(radar_limits = c(0,100), border_width = .8) +
   sunburst_fill_gradient2(low = "#72BCCB", mid = "white", high = "#F5AB71",
                           name = "Rate gap (pp)") +
-  sunburst_alpha_gradientn(alphas = c(.6,.9,1), name = "Solved (%)") +
+  sunburst_alpha_gradientn(alphas = c(.1,.55,1), name = "Solved (%)") +
   sunburst_color_gradient2(low = "navy", mid = "grey80", high = "brown",
                            midpoint = 75, name = "Reply (%)") +
   theme_radsun_paper()

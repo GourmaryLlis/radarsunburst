@@ -1,3 +1,12 @@
+# radarsunburst 0.7.1
+
+* Expand the default sector opacity range to 0.1 through 1. The diverging
+  opacity scale uses 0.55 at the midpoint. The two gallery examples use
+  their observed node ranges. Explicit stops and limits remain available.
+* Simulate outcomes per ticket subtype, centre the short branch and place
+  narrow details at both ends. Gene shading now shows absolute log2 fold
+  change and its mean over displayed hits. Grey marks an empty pathway.
+
 # radarsunburst 0.7.0
 
 * Rotate the layout clockwise with rotation, choose an open fan span with
