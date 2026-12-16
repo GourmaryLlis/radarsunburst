@@ -1,6 +1,6 @@
 # Performance and invariants
 
-For 0.6.0, see [input checks, coverage and limitations](validation.md).
+For 0.7.0 and 0.6.0, see [input checks, coverage and limitations](validation.md).
 
 ## Historical measurements and evidence for 0.4.0 and 0.5.0
 

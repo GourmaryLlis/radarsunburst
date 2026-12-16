@@ -56,3 +56,4 @@ p + sunburst_color_manual(margin = "none", path1 = "A", col1 = "red", margin1 = 
   sunburst_fill_manual(path = c("A","a"), fil = "navy") +
   sunburst_text_manual(path = "A", label = "Art", face = "italic", size = 3)
 }
+\concept{radarsunburst}

@@ -31,6 +31,8 @@ Configure hover information, equal-axis scaling and linked radar-group traces.
 Plotly is optional: it is never installed automatically. Standard ggplot themes
 are translated by Plotly, whose support for custom fonts, rotated geometry text
 and third-party extensions can differ from static rendering.
+Sector guides use the trained ggplot2 breaks as labelled swatches,
+including opacity and border colours. Hide a guide with guide = "none".
 }
 \examples{
 if (requireNamespace("plotly", quietly = TRUE)) {

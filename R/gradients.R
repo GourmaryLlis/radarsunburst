@@ -24,6 +24,7 @@
 #' @param values Increasing stop positions from zero to one. NULL spaces them evenly.
 #' @param guide A guide object, "colourbar" or "none".
 #' @returns A ggplot2 scale. Add with plus after the component.
+#' @concept radarsunburst
 #' @examples
 #' d <- data.frame(k = LETTERS[1:4], x = 1:4, y = c(-1, 0, 1, 2))
 #' p <- ggplot2::ggplot(d, ggplot2::aes(hierarchy = k, metrics = x,

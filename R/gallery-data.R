@@ -13,6 +13,7 @@
 #'   \item{solved}{Resolved within 24 hours (100 for yes and 0 for no).}
 #' }
 #' @source Deterministic fictional teaching data. See data-raw/tickets.R.
+#' @concept radarsunburst
 #' @examples
 #' radar_sunburst(radar_tickets, "reply", hierarchy = "category")
 "radar_tickets"
@@ -27,6 +28,7 @@
 #'   \item{A, B}{Class scores on a scale from zero to 100.}
 #' }
 #' @source Original fictional teaching example created with OpenAI Codex.
+#' @concept radarsunburst
 #' @examples
 #' radar_sunburst(radar_school, "A", hierarchy = "subject")
 "radar_school"
@@ -55,10 +57,11 @@
 #'     of eligible subcategory genes hit, repeated for each displayed row.}
 #' }
 #' @source Independent analysis of [GEO GSE19804](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE19804)
-#' from [Lu et al. (2010)](https://pubmed.ncbi.nlm.nih.gov/20802022/).
+#' from Lu et al. (2010), \doi{10.1158/1055-9965.EPI-10-0332}.
 #' Classification from [KEGG PATHWAY](https://www.kegg.jp/kegg/pathway.html),
 #' human hsa00001. See [KEGG terms](https://www.kegg.jp/kegg/legal.html).
 #' The source repository contains the analysis scripts under data-raw.
+#' @concept radarsunburst
 #' @examples
 #' unique(radar_enrichment[c("system", "score", "rich")])
 "radar_enrichment"

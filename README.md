@@ -40,7 +40,7 @@ category? How much does that category contribute, and what is inside it?**
 Branches can end at different depths. Other has no further breakdown.
 Billing splits into Payment and Invoice. Only Payment splits again, into
 Card and Wallet. The first ring labels shares of all tickets. Outer rings
-show counts. Each spoke stays centred on its root as the proportions change.
+show counts. Opacity shows the share solved within 24 hours within each block. Each spoke stays centred on its root as the proportions change.
 
 **Choose the denominator deliberately.** With one row per store, arc width
 measures the share of stores. It does not measure the share of sales. Use
@@ -57,7 +57,7 @@ remotes::install_github("diamondten8/radarsunburst", build_vignettes = TRUE)
 ```
 
 Building the vignette needs knitr, rmarkdown and Pandoc. For a local source archive
-use `install.packages("radarsunburst_0.6.0.tar.gz", repos = NULL, type = "source")`.
+use `install.packages("radarsunburst_0.7.0.tar.gz", repos = NULL, type = "source")`.
 
 ## Draw your first chart
 
@@ -103,6 +103,8 @@ The **Immune** and **Development** subcategories have similar rich factors
 (8.44% and 8.37%). Their enrichment evidence differs considerably
 (−log₁₀ P of 7.40 and 3.12). Compare points **along the same line** because
 the two measures have different units.
+
+[Open the scalable KEGG figure](docs/figures/enrichment.svg) · [Download the print PDF](docs/figures/enrichment.pdf)
 
 The five inner sectors are deliberately equal in angle. Each shows the two
 pathways with the smallest P values in its subcategory. An asterisk marks
@@ -150,6 +152,28 @@ the line open. Use `polar_grid = "full"` to retain complete reference circles.
 The default palette uses [NPG hues](https://nanx.me/ggsci/reference/pal_npg.html)
 without requiring ggsci.
 
+## Rotate a fan and orient its text
+
+```r
+base + geom_radsun(style = "fan", fandegree = 140, rotation = 35,
+                   orientation = "inward", radar_limits = c(0, 100)) +
+  theme_radsun_standard()
+```
+
+A positive rotation turns the sectors, spokes, grid, tick positions and
+profiles clockwise. Negative values turn them counterclockwise. Semicircles
+always span 180 degrees. A fan defaults to 120 degrees and accepts openings
+strictly between 0 and 360. Use just one of `fandegree` and the older
+`fan_angle` argument. The older argument retains its 180-degree limit.
+
+| Orientation | Sector labels |
+| --- | --- |
+| `"auto"` | Follow the theme and any explicit label angle. |
+| `"inward"` | Each bottom edge faces the centre, even on the lower half. |
+| `"horizontal"` | All labels stay upright on the page. |
+
+A manual angle for a specific path takes priority. Tick numbers stay upright.
+
 ## Add a visual variable or highlight one branch
 
 ```r
@@ -187,6 +211,8 @@ ggsave("tickets.png", tickets, width = 11, height = 6, dpi = 300)
 if (requireNamespace("plotly", quietly = TRUE)) radar_sunburstly(tickets)
 ```
 
+Use `radar_sunburstly()` for grouped interactive legends. Swatches use the
+trained opacity, fill and border scales. Hide a guide with `guide = "none"`.
 Hover for paths and scores. Click a series in the legend to toggle its traces.
 Some label angles and legend layouts differ in Plotly. Use a single composite
 per plot with fixed coordinates. Faceting and transformed axes are unsupported.

@@ -31,3 +31,4 @@ radsun_extract(b, "points")
 roles <- radsun_extract(b, "layers")
 b$data[[roles$index[roles$role == "points"]]]
 }
+\concept{radarsunburst}

@@ -16,7 +16,7 @@ of eligible subcategory genes hit, repeated for each displayed row.}
 }
 \source{
 Independent analysis of \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE19804}{GEO GSE19804}
-from \href{https://pubmed.ncbi.nlm.nih.gov/20802022/}{Lu et al. (2010)}.
+from Lu et al. (2010), \doi{10.1158/1055-9965.EPI-10-0332}.
 Classification from \href{https://www.kegg.jp/kegg/pathway.html}{KEGG PATHWAY},
 human hsa00001. See \href{https://www.kegg.jp/kegg/legal.html}{KEGG terms}.
 The source repository contains the analysis scripts under data-raw.
@@ -42,4 +42,5 @@ The display filter never changes the enrichment statistics.
 \examples{
 unique(radar_enrichment[c("system", "score", "rich")])
 }
+\concept{radarsunburst}
 \keyword{datasets}

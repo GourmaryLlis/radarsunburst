@@ -20,7 +20,12 @@
 #' @param radius Root angular shares, "count" by record or "uniform" by root.
 #' @param style "circle", "semicircle" or "fan". Open styles omit polygon fills
 #'   and the closing segment.
-#' @param fan_angle Fan span in degrees, greater than zero and at most 180.
+#' @param fandegree Opening of a fan in degrees, strictly between 0 and 360.
+#'   The default is 120. Other styles have fixed spans.
+#' @param fan_angle Original fan argument (above 0 and at most 180). Supply
+#'   only one of fandegree and fan_angle.
+#' @param rotation Clockwise degrees from the default position. Negative values
+#'   rotate counterclockwise. A turn of 360 degrees restores the same layout.
 #' @param hierarchy Character vector of distinct column names, from root to leaf.
 #'   Missing or blank values below the root terminate a branch. Levels cannot be
 #'   skipped. Use character, factor, logical or numeric identifiers.
@@ -41,6 +46,7 @@
 #'   matrix), `nodes` (a data frame), `radar_limits`, `metrics`, `group_order`,
 #'   `root_order`, and `n`. The `layout`, `stat`, `hierarchy` and
 #'   named `angles` (radians clockwise from the top) describe the chart.
+#'   `rotation` is in degrees modulo 360 and `span` is in radians.
 #'   Node columns are `id`, `parent_id`, `root_id`, `level`,
 #'   `label`, `path` (a list of complete character paths), `root`, `count`,
 #'   `parent_count`, `root_count`, `total_count`, `parent_proportion`,
@@ -62,17 +68,27 @@ radar_sunburst_data <- function(data, metrics = NULL, group = NULL, hierarchy,
                                 radar_limits = NULL, group_order = NULL,
                                 root_order = NULL, branch_order = list(),
                                 stat = "mean", radius = "count", style = "circle",
-                                fan_angle = 120) {
+                                fan_angle = 120, fandegree = NULL, rotation = 0) {
+  if (!missing(fan_angle) && !is.null(fandegree)) stop("Use only one of fandegree and fan_angle.")
   compute_summary(data, metrics, group, hierarchy, radar_limits, group_order,
-                  root_order, branch_order, stat, radius, style, fan_angle, list())
+                  root_order, branch_order, stat, radius, style, fan_angle, fandegree, rotation, list())
 }
 
 compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group_order,
-                            root_order, branch_order, stat, radius, style, fan_angle, rules, channels = list()) {
+                            root_order, branch_order, stat, radius, style, fan_angle,
+                            fandegree, rotation, rules, channels = list()) {
   radius <- choice(radius, c("count", "uniform"), "radius")
   style <- choice(style, c("circle", "semicircle", "fan"), "style")
   positive_scalar(fan_angle, "fan_angle")
   if (fan_angle > 180) stop("Use a fan_angle of at most 180 degrees.", call. = FALSE)
+  if (!is.null(fandegree)) {
+    positive_scalar(fandegree, "fandegree")
+    if (fandegree >= 360) stop("Use fandegree below 360, or style = 'circle'.", call. = FALSE)
+    fan_angle <- fandegree
+  }
+  if (!is_number(rotation)) stop("Use one finite rotation in degrees.", call. = FALSE)
+  rotation <- rotation %% 360
+  offset <- rotation * pi / 180
   arc <- switch(style, circle = 2 * pi, semicircle = pi, fan = fan_angle * pi / 180)
   check_data(data)
   aligned <- is.null(group)
@@ -183,15 +199,20 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
     }
   }
   nodes <- layout_nodes(categories, root_order, branch_order, radius, style, arc, rules, channels)
+  if (offset != 0) {
+    nodes$start <- nodes$start + offset
+    nodes$end <- nodes$end + offset
+    if (any(nodes$end <= nodes$start)) stop("Sector too narrow after rotation.", call. = FALSE)
+  }
   roots <- nodes[nodes$level == 1L, ]
   angles <- if (aligned) {
     (roots$start + roots$end) / 2
   } else {
     step <- arc / length(metrics)
-    step * (seq_along(metrics) - 1L) + if (style == "circle") 0 else (step - arc) / 2
+    offset + step * (seq_along(metrics) - 1L) + if (style == "circle") 0 else (step - arc) / 2
   }
   structure(list(radar = radar, nodes = nodes, radar_limits = unname(radar_limits),
-                 style = style, radius = radius, span = arc,
+                 style = style, radius = radius, span = arc, rotation = rotation,
                  layout = if (aligned) "root" else "group", stat = method$name,
                  angles = stats::setNames(angles, colnames(radar)),
                  metrics = metrics, hierarchy = hierarchy, group_order = group_order,

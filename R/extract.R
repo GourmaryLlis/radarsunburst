@@ -9,6 +9,7 @@
 #'   Roles may repeat, for example when some blocks have fixed fills.
 #' @returns A chart summary or a data frame. Angles are in radians clockwise
 #'   from twelve o'clock unless the column explicitly indicates degrees.
+#' @concept radarsunburst
 #' @examples
 #' d <- data.frame(key = c("A","B","C"), x = 1:3)
 #' p <- radar_sunburst(d, "x", hierarchy = "key")

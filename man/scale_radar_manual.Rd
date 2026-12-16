@@ -32,3 +32,4 @@ p <- radar_sunburst(d, "x", hierarchy = "key")
 p + scale_radar_manual(c(C = 2, A = 4, B = 1))
 p + algorithm_radar_manual(function(x) max(x) * 2)
 }
+\concept{radarsunburst}

@@ -1,4 +1,30 @@
-# Validation and diagnostic guide for 0.6.0
+# Validation and diagnostic guide
+
+## 0.7.0 checks
+
+- The [rotation and guide tests](../tests/testthat/test-guides-rotation.R)
+  verify transformed points, open endpoints, bounding boxes, labels and
+  independent opacity, fill, border and radar guides. The testthat run
+  passed 1,217 expectations with zero skips, warnings or failures.
+- [Cross-check](../tools/cross-check.R) checks four mapped channels across
+  405 combinations of styles, themes and gradient types. Legends for two
+  aesthetics can share a key when ggplot2 merges identical guides.
+- [Compare the three orientations](figures/orientation.png) using
+  [the example script](../tools/orientation.R). The comparison fixes
+  the fan at 165 degrees, turns it 35 degrees and uses equal root shares.
+- [Installed help search](figures/help-search.png) shows all 15 Rd topics
+  and the vignette with R 4.4.3. The exact style and ordering depend on the
+  help viewer. Run `?radarsunburst` to see the illustrated package page.
+- Static and interactive legends were checked on the support and enrichment
+  examples. Plotly legends use sampled swatches for continuous sector colours
+  and opacity. Series clicks toggle the associated radar traces. Plotly may
+  reposition horizontal legends and render fonts differently.
+- The [print PDF](figures/enrichment.pdf) and [SVG](figures/enrichment.svg)
+  use the same enrichment plot as the help page. Source data and thresholds
+  are unchanged. Static files from the installed package reproduced both
+  shipped PNG files byte for byte.
+
+## 0.6.0 baseline
 
 A usable chart needs a valid table and a meaningful unit of observation.
 The package checks the table. The analyst chooses the denominator. For the

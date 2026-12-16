@@ -92,3 +92,11 @@ source(system.file("examples", "tickets.R", package = "radarsunburst"))
 source(system.file("examples", "enrichment.R", package = "radarsunburst"))
 tickets
 enrichment
+
+# 10 | Turn an open profile and compare label orientations
+for (direction in c("auto", "inward", "horizontal")) {
+  rotated <- base + geom_radsun(style = "fan", fandegree = 140, rotation = 35,
+                                orientation = direction, radar_limits = c(0, 100)) +
+    theme_radsun_standard()
+  print(rotated)
+}

@@ -16,22 +16,33 @@
 #' Leave group unset unless using legacy group-by-metric means.
 #'
 #' @section Example 1. Customer support:
-#' \if{html}{\figure{tickets.png}{options: width="640" alt="Support volume and target rates"}}
+#' \if{html}{\figure{tickets.png}{options: width="760" style="max-width:100%;height:auto" alt="Support volume and target rates"}}
+#'
 #' [radar_tickets] has one row per ticket. Delivery accounts for 320 of
 #' 1,000 tickets (32 percent). Of those, 200 concern delays, including 120
 #' local deliveries. The same spoke shows that 85 percent received a reply
-#' in one hour but only 45 percent were solved within a day. Shorter paths
+#' in one hour but only 45 percent were solved within a day. Darker sectors have higher 24-hour resolution rates. Shorter paths
 #' stop at their last recorded level. The two profiles stay open.
 #'
 #' @section Example 2. Differential expression:
-#' \if{html}{\figure{enrichment.png}{options: width="640" alt="Five enriched subcategories with representative pathways"}}
+#' \if{html}{\figure{enrichment.png}{options: width="760" style="max-width:100%;height:auto" alt="Five enriched subcategories with representative pathways"}}
+#'
 #' [radar_enrichment] uses paired GEO lung samples. Compare like-coloured
 #' points across systems. The two profiles have different units.
-#' Only five subcategories passed BH adjustment. Stars denote pathways
+#' Opacity represents pathway rich factor. The three legend swatches
+#' correspond to 8, 12 and 16 percent. Only five subcategories passed BH adjustment. Stars denote pathways
 #' independently passing that test. The gap beyond Axon guidance means
 #' no hit reached the stricter display threshold. See the dataset help
 #' for sampling, filtering and sources. Both scripts are installed under
 #' `system.file("examples", package = "radarsunburst")`.
+#'
+#' @section Turn a chart or change the text direction:
+#' Use `style = "fan", fandegree = 140, rotation = 35` for a 140-degree
+#' opening tilted 35 degrees clockwise. Negative angles rotate the other way.
+#' With `orientation = "inward"` the bottom of every sector label faces the
+#' centre. Choose "horizontal" for page-aligned text or "auto" for the theme.
+#' The standard HTML guides appear in [radar_sunburstly()] as labelled
+#' swatches with the same breaks and labels.
 #'
 #' @section Function guide:
 #' * [radar_sunburst_data()] computes statistics, paths, counts and angles

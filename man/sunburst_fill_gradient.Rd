@@ -242,3 +242,4 @@ p + sunburst_fill_gradient2(midpoint = 0) +
   sunburst_color_gradient2(low = "navy", mid = "grey85", high = "brown", midpoint = 2) +
   sunburst_alpha_gradientn(alphas = c(.4, .9, 1))
 }
+\concept{radarsunburst}

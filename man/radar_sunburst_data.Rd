@@ -16,7 +16,9 @@ radar_sunburst_data(
   stat = "mean",
   radius = "count",
   style = "circle",
-  fan_angle = 120
+  fan_angle = 120,
+  fandegree = NULL,
+  rotation = 0
 )
 }
 \arguments{
@@ -61,13 +63,21 @@ sectors from radius zero. Explicit groups support only "mean".}
 \item{style}{"circle", "semicircle" or "fan". Open styles omit polygon fills
 and the closing segment.}
 
-\item{fan_angle}{Fan span in degrees, greater than zero and at most 180.}
+\item{fan_angle}{Original fan argument (above 0 and at most 180). Supply
+only one of fandegree and fan_angle.}
+
+\item{fandegree}{Opening of a fan in degrees, strictly between 0 and 360.
+The default is 120. Other styles have fixed spans.}
+
+\item{rotation}{Clockwise degrees from the default position. Negative values
+rotate counterclockwise. A turn of 360 degrees restores the same layout.}
 }
 \value{
 A list of class \code{radar_sunburst_data} with \code{radar} (a series-by-root or legacy group-by-metric
 matrix), \code{nodes} (a data frame), \code{radar_limits}, \code{metrics}, \code{group_order},
 \code{root_order}, and \code{n}. The \code{layout}, \code{stat}, \code{hierarchy} and
 named \code{angles} (radians clockwise from the top) describe the chart.
+\code{rotation} is in degrees modulo 360 and \code{span} is in radians.
 Node columns are \code{id}, \code{parent_id}, \code{root_id}, \code{level},
 \code{label}, \code{path} (a list of complete character paths), \code{root}, \code{count},
 \code{parent_count}, \code{root_count}, \code{total_count}, \code{parent_proportion},

@@ -21,11 +21,14 @@ cross_check <- function() {
     base <- ggplot(d,aes(hierarchy = c(k,h), metrics = value,
                          sunburst_alpha = value, sunburst_col = value,
                          sunburst_fill = value)) +
-      theme_radar_sunburst(preset = preset) + geom_radsun(style = style)
+      theme_radar_sunburst(preset = preset) + geom_radsun(style = style, rotation = 35, fandegree = 145,
+                                                      orientation = "inward")
     for (i in which(df$style == style & df$theme == preset)) {
       p <- suppressMessages(base + scales[[1]][[df$a[i]]] +
                              scales[[2]][[df$b[i]]] + scales[[3]][[df$f[i]]])
       b <- ggplot_build(p)
+      stopifnot(setequal(unlist(lapply(b$plot$guides$params, function(g) g$aesthetic)),
+                         c("alpha","sunburst_colour","colour","fill")))
       layers <- radsun_extract(b, "layers")
       z <- b$data[[layers$index[layers$role == "blocks"]]]
       stopifnot(all(z$alpha >= 0 & z$alpha <= 1), !anyNA(z$colour), !anyNA(z$fill),

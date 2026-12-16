@@ -1,3 +1,13 @@
+# radarsunburst 0.7.0
+
+* Rotate the layout clockwise with rotation, choose an open fan span with
+  fandegree, and set sector orientation to auto, inward or horizontal.
+* Register border aesthetics on generated layers for both continuous and
+  discrete ggplot2 guides. Preserve each visible guide's labels and breaks
+  on conversion with radar_sunburstly(), including opacity swatches.
+* Update both examples, add opacity legends and redraw the KEGG figure
+  with larger type. Rotated labels use Plotly annotations.
+
 # radarsunburst 0.6.0
 
 * Replace the lead example with 1,000 simulated support tickets. Each

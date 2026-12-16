@@ -49,7 +49,10 @@ geom_radsun(
   border_colour = "white",
   percent = NULL,
   root_colors = NULL,
-  polar_grid = "auto"
+  polar_grid = "auto",
+  orientation = "auto",
+  rotation = 0,
+  fandegree = NULL
 )
 }
 \arguments{
@@ -76,7 +79,8 @@ axes and one profile per observed group. Missing or blank groups are invalid.}
 \item{style}{"circle", "semicircle" or "fan". Open styles omit polygon fills
 and the closing segment.}
 
-\item{fan_angle}{Fan span in degrees, greater than zero and at most 180.}
+\item{fan_angle}{Original fan argument (above 0 and at most 180). Supply
+only one of fandegree and fan_angle.}
 
 \item{radar_limits}{Optional finite, increasing numeric vector of length two.
 It must contain all plotted statistics (all raw values in the legacy layout).
@@ -130,7 +134,7 @@ radar ticks (also legacy metric labels).}
 
 \item{label_angle}{Counterclockwise text rotation in degrees, between -90 and 90.
 The default is horizontal, which also converts reliably with ggplotly.
-Nonzero angles are for static output; Plotly may not retain rotation.}
+Use radar_sunburstly() for rotated sector labels in Plotly.}
 
 \item{label_family}{Font family for labels and radar ticks. An empty string
 uses the device default. Theme text settings control titles and legends,
@@ -172,6 +176,17 @@ and colour.}
 arcs for open styles. "arc" follows the entire angular domain, including
 both edges. "full" keeps 360-degree reference circles visible even when
 the data occupy only a semicircle or fan.}
+
+\item{orientation}{Sector and optional metric-ring text. "auto" retains the
+theme's angles, "inward" follows the tangent with the bottom toward the
+centre (including upside-down text below it), "horizontal" keeps text
+upright on the page. A manual angle for a path takes precedence.}
+
+\item{rotation}{Clockwise degrees from the default position. Negative values
+rotate counterclockwise. A turn of 360 degrees restores the same layout.}
+
+\item{fandegree}{Opening of a fan in degrees, strictly between 0 and 360.
+The default is 120. Other styles have fixed spans.}
 }
 \value{
 An addable \code{radsun_layer} specification. Adding it to a ggplot

@@ -23,7 +23,7 @@ The percentages on the first ring use the full table. Outer labels are counts.
 The central points use different denominators. Delivery received 272 replies
 within an hour and 144 resolutions within a day. Dividing by 320 gives 85%
 and 45%. Both flags can be true for one ticket, so the two rates need not
-add to 100%.
+add to 100%. Opacity shows the resolution rate within each block.
 
 ```{r tickets, fig.width=11.6, fig.height=6.3, code=readLines(system.file("examples", "tickets.R", package="radarsunburst"))}
 ```
@@ -39,8 +39,27 @@ not establish infection. Different units share a numeric axis, so compare
 points of the same colour. Opacity is the mean pathway RF over displayed
 rows at each node and is separate from the radar statistics.
 
-```{r enrichment, fig.width=11, fig.height=10, code=readLines(system.file("examples", "enrichment.R", package="radarsunburst"))}
+```{r enrichment, fig.width=11.6, fig.height=10.2, dpi=180, out.width='100%', code=readLines(system.file("examples", "enrichment.R", package="radarsunburst"))}
 ```
+
+## Choose the opening, direction and label orientation
+
+```{r fan}
+fan <- ggplot(radar_tickets, aes(hierarchy = c(category, issue),
+                                 metrics = c(reply, solved))) +
+  geom_radsun(style = "fan", fandegree = 140, rotation = 35,
+              orientation = "inward", radar_limits = c(0,100)) +
+  theme_radsun_standard()
+fan
+radsun_extract(ggplot_build(fan), "nodes")[1:3, c("label", "degrees", "midpoint")]
+```
+
+Rotation is in clockwise degrees. A negative angle turns the other way.
+The node table reports angular widths in degrees and absolute midpoints in
+radians. The default fan opens 120 degrees. Use an opening strictly between
+0 and 360 or choose a semicircle for a fixed 180 degrees. Inward text has
+its bottom facing the centre. Horizontal text stays upright on the page.
+Auto keeps the theme settings. A manual text angle wins for that one path.
 
 ## Scales for sector appearance
 
@@ -286,7 +305,7 @@ if (requireNamespace("plotly", quietly = TRUE) &&
 
 Hover shows the full path, count, denominator and percentage, or the radar group,
 metric and mean. Zoom preserves the circle's aspect ratio. A radar legend click
-toggles its points, line and fill together; category legends remain explanatory.
+toggles its points, line and fill together. Sector legends use labelled swatches for fill, border colour and opacity.
 Decorative layers are excluded from hover by the configured converter. There is
 no branch drill-down or linked filtering. Geometry text rotation and some custom
 theme extensions may differ after conversion; horizontal text is the default.

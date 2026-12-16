@@ -20,6 +20,7 @@
 #'   An empty string keeps the existing preset. A shared edge can also
 #'   be drawn by its neighbour.
 #' @returns An addable plot modifier.
+#' @concept radarsunburst
 #' @examples
 #' d <- data.frame(key = c("A","B","C"), part = letters[1:3], x = 1:3)
 #' p <- radar_sunburst(d, "x", hierarchy = c("key","part"))

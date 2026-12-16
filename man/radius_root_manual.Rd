@@ -54,3 +54,4 @@ p <- radar_sunburst(d, "x", hierarchy = c("key","part"))
 p + order_root_manual(c("B","A")) + radius_root_manual(c(A = 150))
 p + radius_layer_manual("A", c(a = 2, b = 1), unit = "radius")
 }
+\concept{radarsunburst}

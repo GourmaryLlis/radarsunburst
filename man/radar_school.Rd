@@ -24,4 +24,5 @@ one assessment item. Service stops at the first ring.
 \examples{
 radar_sunburst(radar_school, "A", hierarchy = "subject")
 }
+\concept{radarsunburst}
 \keyword{datasets}

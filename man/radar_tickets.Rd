@@ -29,4 +29,5 @@ and outcomes are illustrative and cannot support operational inference.
 \examples{
 radar_sunburst(radar_tickets, "reply", hierarchy = "category")
 }
+\concept{radarsunburst}
 \keyword{datasets}

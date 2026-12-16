@@ -6,6 +6,10 @@
 #' [radar_sunburst()] for the same chart with a default theme in one call.
 #'
 #' @inheritParams radar_sunburst_data
+#' @param orientation Sector and optional metric-ring text. "auto" retains the
+#'   theme's angles, "inward" follows the tangent with the bottom toward the
+#'   centre (including upside-down text below it), "horizontal" keeps text
+#'   upright on the page. A manual angle for a path takes precedence.
 #' @param label_format "name" for names only, "none" for names and counts,
 #'   "root", "parent" or "global" to add a count percentage. Defaults to
 #'   "name" for aligned profiles and "root" for legacy groups.
@@ -45,7 +49,7 @@
 #'   radar ticks (also legacy metric labels).
 #' @param label_angle Counterclockwise text rotation in degrees, between -90 and 90.
 #'   The default is horizontal, which also converts reliably with ggplotly.
-#'   Nonzero angles are for static output; Plotly may not retain rotation.
+#'   Use radar_sunburstly() for rotated sector labels in Plotly.
 #' @param label_family Font family for labels and radar ticks. An empty string
 #'   uses the device default. Theme text settings control titles and legends,
 #'   not these geometry labels. Fonts must exist on the rendering machine.
@@ -130,7 +134,9 @@ geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy 
                         label_face = "bold", label_lineheight = 1.2,
                         label_hjust = 0.5, label_vjust = 0.5,
                         margin = "all", border_colour = "white",
-                        percent = NULL, root_colors = NULL, polar_grid = "auto") {
+                        percent = NULL, root_colors = NULL, polar_grid = "auto",
+                        orientation = "auto", rotation = 0, fandegree = NULL) {
+  if (!missing(fan_angle) && !is.null(fandegree)) stop("Use only one of fandegree and fan_angle.")
   # Preserve geom_radsun(d, metrics, group, hierarchy) from version 0.1.
   if (is.data.frame(mapping) && is.null(data)) {
     data <- mapping

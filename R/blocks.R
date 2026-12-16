@@ -14,6 +14,12 @@ block_vertices <- function(nodes, radii) {
 # Register the extra colour channel after geom construction. The border is
 # resolved after scales, independently of the discrete radar colour legend.
 map_border <- function(layer) {
+  # Guide matching also checks the geom's declared aesthetics. Extend this
+  # layer only, leaving ordinary ggplot2 polygons and paths unchanged.
+  geom <- layer$geom
+  layer$geom <- ggplot2::ggproto(NULL, geom,
+    default_aes = c(geom$default_aes, ggplot2::aes(sunburst_colour = NA)))
+  layer$show.legend <- c(colour = FALSE)
   layer$mapping$sunburst_colour <- ggplot2::aes(x = .data$sunburst_colour)$x
   layer$mapping$colour <- ggplot2::aes(colour = ggplot2::after_scale(
     if (exists("sunburst_colour", inherits = TRUE)) .data$sunburst_colour else NA_character_
@@ -58,7 +64,7 @@ block_layers <- function(nodes, radii, palette, border, width, z, titles, update
                                                        name = ggplot2::waiver(), drop = FALSE)))
   }
   if (alpha) layers <- c(layers, list(ggplot2::labs(alpha = titles$sunburst_alpha)))
-  if (colour) {
+  if (colour && any(nodes$margin != "none" & nodes$linewidth > 0 & !nodes$id %in% fixed_border)) {
     scale <- if (is.numeric(nodes$sunburst_colour)) sunburst_color_gradient() else
       ggplot2::scale_colour_hue(aesthetics = "sunburst_colour")
     layers <- c(layers, list(scale, ggplot2::labs(sunburst_colour = titles$sunburst_colour)))

@@ -25,24 +25,37 @@ Leave group unset unless using legacy group-by-metric means.
 
 \section{Example 1. Customer support}{
 
-\if{html}{\figure{tickets.png}{options: width="640" alt="Support volume and target rates"}}
+\if{html}{\figure{tickets.png}{options: width="760" style="max-width:100\%;height:auto" alt="Support volume and target rates"}}
+
 \link{radar_tickets} has one row per ticket. Delivery accounts for 320 of
 1,000 tickets (32 percent). Of those, 200 concern delays, including 120
 local deliveries. The same spoke shows that 85 percent received a reply
-in one hour but only 45 percent were solved within a day. Shorter paths
+in one hour but only 45 percent were solved within a day. Darker sectors have higher 24-hour resolution rates. Shorter paths
 stop at their last recorded level. The two profiles stay open.
 }
 
 \section{Example 2. Differential expression}{
 
-\if{html}{\figure{enrichment.png}{options: width="640" alt="Five enriched subcategories with representative pathways"}}
+\if{html}{\figure{enrichment.png}{options: width="760" style="max-width:100\%;height:auto" alt="Five enriched subcategories with representative pathways"}}
+
 \link{radar_enrichment} uses paired GEO lung samples. Compare like-coloured
 points across systems. The two profiles have different units.
-Only five subcategories passed BH adjustment. Stars denote pathways
+Opacity represents pathway rich factor. The three legend swatches
+correspond to 8, 12 and 16 percent. Only five subcategories passed BH adjustment. Stars denote pathways
 independently passing that test. The gap beyond Axon guidance means
 no hit reached the stricter display threshold. See the dataset help
 for sampling, filtering and sources. Both scripts are installed under
 \code{system.file("examples", package = "radarsunburst")}.
+}
+
+\section{Turn a chart or change the text direction}{
+
+Use \verb{style = "fan", fandegree = 140, rotation = 35} for a 140-degree
+opening tilted 35 degrees clockwise. Negative angles rotate the other way.
+With \code{orientation = "inward"} the bottom of every sector label faces the
+centre. Choose "horizontal" for page-aligned text or "auto" for the theme.
+The standard HTML guides appear in \code{\link[=radar_sunburstly]{radar_sunburstly()}} as labelled
+swatches with the same breaks and labels.
 }
 
 \section{Function guide}{
@@ -83,16 +96,23 @@ library(radarsunburst)
 
 # Each ticket is counted once. A mean of 0/100 flags is a percentage.
 tickets <- ggplot(radar_tickets,
-  aes(hierarchy = c(category, issue, detail), metrics = c(reply, solved))) +
+  aes(hierarchy = c(category, issue, detail), metrics = c(reply, solved),
+      sunburst_alpha = solved)) +
   geom_radsun(style = "semicircle", radius = "count", radar_radius = 1.65, radar_gap = .1,
               sunburst_radii = c(1.75, 2.52, 3.2, 3.8),
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
+  sunburst_alpha_gradient(low = .48, high = 1, limits = c(40, 95),
+    breaks = c(45, 65, 85), labels = c("45\%", "65\%", "85\%"),
+    name = "Solved by block (24 h)") +
   theme_radsun_standard(base_size = 12) +
+  guides(colour = guide_legend(order = 1), fill = guide_legend(order = 2),
+         alpha = guide_legend(order = 3, override.aes = list(fill = "#284B67"))) +
   labs(title = "Which support queues fall behind?",
        subtitle = "1,000 simulated tickets   /   Arc width shows share of all tickets",
        fill = "Primary issue", colour = "Tickets meeting target (\%)",
-       caption = "Each ticket has one primary issue. A shorter branch has no further breakdown.") +
+       caption = paste("Darker blocks have higher 24-hour resolution rates.",
+                       "A shorter branch has no further breakdown.")) +
   theme(plot.caption = element_text(hjust = 0), plot.title.position = "plot",
         plot.caption.position = "plot")
 
@@ -114,42 +134,51 @@ tickets
 library(ggplot2)
 library(radarsunburst)
 
-# The radar uses all eligible genes. Scores repeat within each system.
-# One row per displayed hit or one empty leaf if no hit meets the cutoff.
+# One row per displayed pathway hit. Scores repeat within a subcategory.
+# Use the full-set scores once. Preserve the empty branch for Axon guidance.
 enrichment <- ggplot(radar_enrichment,
   aes(hierarchy = c(system, pathway, gene), metrics = c(score, rich),
       stat = "first", sunburst_alpha = pathway_RF)) +
   geom_radsun(radius = "uniform", radar_limits = c(0, 10),
-              radar_radius = 1.85, radar_gap = .12,
-              sunburst_radii = c(1.97, 2.85, 3.93, 4.82),
-              ticks = c(0, 2.5, 5, 10), metric_fill = FALSE,
-              metric_labels = c("-log10(P)", "Rich factor (\%)"),
-              label_size = 4, min_label_size = 1.45) +
-  sunburst_alpha_gradient(low = .52, high = 1, limits = c(7, 18),
-                          breaks = c(8, 12, 16), name = "Pathway RF (\%)") +
-  theme_radsun_paper(base_size = 12) +
-  labs(title = "Which gene sets stand out in lung tumours?",
-       subtitle = "GSE19804   /   60 pairs   /   Five KEGG subcategories with BH q < 0.05",
-       fill = "Subcategory", colour = "Subcategory score",
-       caption = paste("Two pathways per subcategory by P. An asterisk marks pathway BH q < 0.05.",
-                       "Outer hits have |log2 fold change| >= 2. Axon guidance has none.",
-                       "Opacity shows pathway RF. Inner blocks average displayed rows.",
-                       sep = "\n")) +
-  theme(plot.caption = element_text(hjust = 0, lineheight = 1.2),
-        plot.title.position = "plot", plot.caption.position = "plot")
+    radar_radius = 2.12, radar_gap = .09,
+    sunburst_radii = c(2.21, 2.91, 3.84, 4.84),
+    ticks = c(0, 2.5, 5, 10), metric_fill = FALSE,
+    metric_labels = c("-log10(P)", "Rich factor (\%)"),
+    metric_colors = c("#004FA9", "#C33817"),
+    blocks_colors = c("#50BDB2", "#F8B361", "#92A5E9", "#EF91AC", "#9AC477"),
+    label_colour = "#102B40", border_width = .64,
+    label_size = 4.6, min_label_size = 2.4, line_width = 1, point_size = 2.7) +
+  sunburst_alpha_gradient(low = .43, high = 1, limits = c(7, 18),
+    breaks = c(8, 12, 16), labels = c("8\%", "12\%", "16\%"),
+    name = "Pathway rich factor") +
+  theme_radsun_standard(base_size = 14) +
+  labs(title = "Immune pathways stand out in lung tumours",
+       subtitle = paste("KEGG enrichment    /    60 matched tissue pairs    /",
+                        "   5 significant subcategories"),
+       colour = "Subcategory metrics", fill = "Subcategory",
+       caption = paste("GSE19804    /    * Pathway BH q < 0.05. ",
+                       "Darker blocks indicate a higher pathway rich factor.\nOuter ring:",
+                       "27 hits with |log2 fold change| >= 2. ",
+                       "No hit met this cutoff for Axon guidance.")) +
+  guides(colour = guide_legend(order = 1), fill = guide_legend(order = 2),
+         alpha = guide_legend(order = 3, override.aes = list(fill = "#284B67"))) +
+  theme(plot.title.position = "plot", plot.caption.position = "plot",
+        plot.caption = element_text(hjust = 0, size = 11, lineheight = 1.15),
+        plot.title = element_text(size = 23), plot.subtitle = element_text(size = 14),
+        legend.key.size = grid::unit(6.5, "mm"), legend.spacing.y = grid::unit(5, "mm"))
 
-# Turn outer names along their spokes and keep both halves upright.
+# Tangential labels follow the category arcs. Gene symbols point along spokes.
 nodes <- radsun_extract(enrichment, "nodes")
-args <- list()
+labels <- list()
 for (i in seq_len(nrow(nodes))) {
-  args[[paste0("path", i)]] <- nodes$path[[i]]
-  if (nodes$level[i] == 3) {
-    args[[paste0("angle", i)]] <- (180 - nodes$midpoint[i] * 180 / pi) \%\% 180 - 90
-  } else {
-    args[[paste0("label", i)]] <- sub(" ([A-Za-z])", "\n\\\\1", nodes$label[i])
-  }
+  leaf <- nodes$level[i] == 3
+  angle <- if (leaf || nodes$label[i] == "Adherens") 90 else 0
+  labels[[paste0("path", i)]] <- nodes$path[[i]]
+  labels[[paste0("angle", i)]] <- (angle - nodes$midpoint[i] * 180 / pi + 90) \%\% 180 - 90
+  labels[[paste0("size", i)]] <- c(4.9, 4.25, 4.1)[nodes$level[i]]
+  if (!leaf) labels[[paste0("label", i)]] <- sub(" ([A-Za-z])", "\n\\\\1", nodes$label[i])
 }
-enrichment <- enrichment + do.call(sunburst_text_manual, args)
+enrichment <- enrichment + do.call(sunburst_text_manual, labels)
 enrichment
 }
 \seealso{

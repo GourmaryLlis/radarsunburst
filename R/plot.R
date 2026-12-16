@@ -54,7 +54,9 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                          metric_label_colour, label_angle, label_family, line_width, point_size,
                          fill_alpha, border_width, ticks, radar_gap, label_format, label_face,
                          label_lineheight, label_hjust, label_vjust, margin, border_colour, rules,
-                         polar_grid, style_defaults, channel_names) {
+                         polar_grid, style_defaults, channel_names, orientation) {
+  orientation <- choice(orientation, c("auto", "inward", "horizontal"), "orientation")
+  offset <- s$rotation * pi / 180
   z <- style_defaults
   polar_grid <- choice(polar_grid, c("auto", "arc", "full"), "polar_grid")
   metrics <- s$metrics
@@ -184,7 +186,11 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       nodes$fontface[nodes$level > 1] <- "plain"
     }
   }
-  if (isTRUE(z$radial) && !"label_angle" %in% z$explicit) {
+  if (orientation == "inward") {
+    nodes$angle <- -(nodes$start + nodes$end) * 90 / pi
+  } else if (orientation == "horizontal") {
+    nodes$angle <- 0
+  } else if (isTRUE(z$radial) && !"label_angle" %in% z$explicit) {
     leaf <- nodes$level == length(hierarchy) & nodes$level > 1L
     nodes$angle[leaf] <- (180 - (nodes$start[leaf] + nodes$end[leaf]) * 90 / pi) %% 180 - 90
   }
@@ -217,11 +223,13 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                                         colour = "white", linewidth = border_width,
                                         show.legend = FALSE)))
       }
+      tilt <- if (orientation == 'inward') -angles * 180 / pi else rep(0, length(angles))
       metric_text <- sector_text_data(metric_nodes, metric_ring, metric_label_size,
-                                       min_label_size, 0, max(sunburst_radii))
+                                       min_label_size, tilt, max(sunburst_radii))
       if (isTRUE(show_metric_labels) && nrow(metric_text)) {
+        metric_text$angle <- tilt[metric_text$index]
         p <- c(p, list(radsun_geom("metric_labels", ggplot2::geom_text, metric_text,
-          ggplot2::aes(label = .data$label, size = .data$size),
+          ggplot2::aes(label = .data$label, size = .data$size, angle = .data$angle),
           colour = metric_label_colour, family = label_family, fontface = "bold",
           show.legend = FALSE)))
       }
@@ -230,7 +238,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     radius <- function(x) radar_radius * (x - lim[1L]) / diff(lim)
     curved <- !circle || polar_grid != "auto"
     extent <- if (polar_grid == "full") pi else s$span / 2
-    theta <- if (curved) seq(-extent, extent, length.out = 241L) else angles[closed]
+    theta <- if (curved) offset + seq(-extent, extent, length.out = 241L) else angles[closed]
     grid_ticks <- if (curved) unique(c(ticks, lim[2L])) else ticks
     grid <- do.call(rbind, lapply(seq_along(grid_ticks), function(i) {
       data.frame(x = radius(grid_ticks[i]) * sin(theta), y = radius(grid_ticks[i]) * cos(theta),
@@ -238,7 +246,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     }))
     if (!is.null(z$band) && length(grid_ticks) > 1L) {
       bands <- lapply(seq(2L, length(grid_ticks), by = 2L), function(i) {
-        ring <- annular_sector(-extent, extent, radius(grid_ticks[i - 1L]), radius(grid_ticks[i]))
+        ring <- annular_sector(offset - extent, offset + extent, radius(grid_ticks[i - 1L]), radius(grid_ticks[i]))
         ring$id <- i
         ring$tooltip <- ""
         ring
@@ -254,7 +262,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
         ggplot2::aes(xend = .data$xend, yend = .data$yend),
         colour = z$axis_colour, linewidth = z$axis_width, linetype = z$axis_type, show.legend = FALSE)))
     if (!circle) {
-      edges <- c(-1, 1) * s$span / 2
+      edges <- offset + c(-1, 1) * s$span / 2
       frame <- data.frame(x = 0, y = 0, xend = radar_radius * sin(edges),
                           yend = radar_radius * cos(edges), tooltip = "")
       p <- c(p, list(radsun_geom("boundaries", ggplot2::geom_segment, frame,
@@ -314,7 +322,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       inset <- min(0.08 * radar_radius, 2.5 * 2 * outer / 180)
       tick_y <- pmin(tick_y, radar_radius - inset)
     }
-    spoke <- if (circle) 0 else -s$span / 2
+    spoke <- if (circle) 0 else offset - s$span / 2
     tick_text <- data.frame(x = tick_y * sin(spoke) + radar_radius * 0.035, y = tick_y * cos(spoke),
                              label = format_number(ticks), tooltip = "")
     if (!circle) {
@@ -325,16 +333,19 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                                  colour = metric_label_colour, family = label_family,
                                  size = z$tick_size, hjust = if (circle) 0 else .5, show.legend = FALSE)))
   }
-  width <- if (circle) outer else outer * sin(s$span / 2)
-  lower <- if (circle) -outer else -0.10 * outer
-  if (polar_grid == "full" && nrow(s$radar)) {
-    width <- max(width, radar_radius * 1.07)
-    lower <- min(lower, -1.07 * radar_radius)
+  xlim <- ylim <- c(-outer, outer)
+  if (!circle) {
+    # Bounds occur at the centre, an arc endpoint or a cardinal direction.
+    a <- offset + c(-1, 1) * s$span / 2
+    cardinal <- (-2:6) * pi / 2
+    arc <- c(a, cardinal[cardinal > a[1] & cardinal < a[2]])
+    full <- if (polar_grid == "full" && nrow(s$radar)) c(-1, 1) * radar_radius else 0
+    pad <- c(-1, 1) * .085 * outer
+    xlim <- range(full, outer * sin(arc), 0) + pad
+    ylim <- range(full, outer * cos(arc), 0) + pad
   }
-  if (!circle) width <- width + .06 * outer
   p <- c(p, list(ggplot2::scale_size_identity(),
-    ggplot2::coord_fixed(xlim = c(-width, width),
-                         ylim = c(lower, outer),
+    ggplot2::coord_fixed(xlim = xlim, ylim = ylim,
                          expand = FALSE, clip = "off"),
     ggplot2::labs(x = NULL, y = NULL, fill = if (is.null(channel_names$sunburst_fill)) "Categories" else channel_names$sunburst_fill)))
   if (nrow(s$radar)) {

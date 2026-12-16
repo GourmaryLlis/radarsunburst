@@ -10,6 +10,7 @@
 #'   Optional named arguments data (rows in this root), root and metric
 #'   receive context. Must return one finite number.
 #' @returns An addable plot modifier.
+#' @concept radarsunburst
 #' @examples
 #' d <- data.frame(key = c("A","B","C"), x = 1:3)
 #' p <- radar_sunburst(d, "x", hierarchy = "key")
@@ -50,6 +51,7 @@ modifier <- function(type, value, path = character()) {
 #' @param path Character vector identifying the parent from the root.
 #' @param order Distinct sibling names, in desired order. Remaining names follow.
 #' @returns An addable plot modifier.
+#' @concept radarsunburst
 #' @examples
 #' d <- data.frame(key = c("A","A","B","C"), part = letters[1:4], x = 1:4)
 #' p <- radar_sunburst(d, "x", hierarchy = c("key","part"))
