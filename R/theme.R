@@ -7,9 +7,9 @@
 #'
 #' @param base_size Base font size in points.
 #' @param base_family Font family for plot and geometry text.
-#' @param preset "classic" retains the initial appearance. "paper" uses
-#'   pale rings and fine circular guides. "night" uses high contrast on a
-#'   dark background. "report" uses stronger boundaries and a polygon grid
+#' @param preset "classic" uses NPG hues. "paper" uses
+#'   fine dotted guides and narrow outer rings. "night" uses high contrast on a
+#'   dark background with concentric bands and diamond markers. "report" uses stronger boundaries and a polygon grid
 #'   for full circles. Open plots always span both angular boundaries.
 #' @param grid_colour,axis_colour Optional colours for radar rings and spokes.
 #' @param grid_width,axis_width Optional non-negative line widths, in mm.
@@ -57,6 +57,25 @@ theme_radar_sunburst <- function(base_size = 11, base_family = "", preset = "cla
       plot.background = ggplot2::element_rect(fill = bg, colour = NA),
       panel.background = ggplot2::element_rect(fill = bg, colour = NA),
       plot.margin = ggplot2::margin(pad, pad, pad, pad))
+  if (preset == "paper") {
+    result <- result + ggplot2::theme(
+      plot.title = ggplot2::element_text(family = if (nzchar(base_family)) base_family else "serif",
+                                        face = "plain", size = 1.75 * base_size),
+      legend.title = ggplot2::element_text(face = "italic"),
+      legend.key.height = grid::unit(1.2, "lines"))
+  } else if (preset == "night") {
+    result <- result + ggplot2::theme(
+      plot.title = ggplot2::element_text(hjust = .5, size = 1.6 * base_size),
+      plot.subtitle = ggplot2::element_text(hjust = .5),
+      legend.background = ggplot2::element_rect(fill = "#182B45", colour = NA),
+      legend.margin = ggplot2::margin(10, 12, 10, 12))
+  } else if (preset == "report") {
+    result <- result + ggplot2::theme(
+      panel.border = ggplot2::element_rect(fill = NA, colour = "#CFD9DF", inherit.blank = FALSE),
+      legend.box = "vertical", legend.direction = "horizontal",
+      plot.title.position = "plot", plot.caption.position = "plot",
+      plot.title = ggplot2::element_text(size = base_size * 1.55))
+  }
   attr(result, "radsun_style") <- style
   class(result) <- c("radsun_theme", class(result))
   result
@@ -76,30 +95,41 @@ theme_radsun_report <- function(...) theme_radar_sunburst(preset = "report", ...
 
 radsun_style <- function(preset) {
   style <- switch(preset,
-    classic = list(border_colour = "white", label_size = 4, metric_label_colour = "#283142",
+    classic = list(
+      # NPG (nrc) colours as documented by ggsci::pal_npg(), no runtime dependency.
+      blocks = c("#3C5488", "#00A087", "#E64B35", "#4DBBD5", "#8491B4",
+                 "#F39B7F", "#7E6148", "#91D1C2", "#DC0000", "#B09C85"),
+      series = c("#3C5488", "#E64B35", "#00A087", "#7E6148", "#4DBBD5"),
+      border_colour = "white", label_size = 4, metric_label_colour = "#283142",
                    grid_colour = "#B6B7BC", axis_colour = "#CDCDD1"),
     paper = list(
       blocks = c("#8ECFC4", "#F5B693", "#ABC1EB", "#EFB2C4", "#A9CF9F", "#EAC879"),
       series = c("#0057A3", "#BD402B", "#007252", "#763BA6"),
       border_colour = "#FDFBF6", label_colour = "#162F44", metric_label_colour = "#263F52",
       grid_colour = "#BDC9D0", axis_colour = "#AFBEC9", polar_grid = "arc",
-      label_size = 3.8, border_width = .55, line_width = .92, point_size = 2.4,
-      fill_alpha = .09, gap = .055, fade = .24),
+      ring = c(.52, .43, .37), grid_type = "dotted", shape = 1L,
+      label_size = 3.8, border_width = .42, line_width = .68, point_size = 2.6,
+      fill_alpha = .045, gap = .09, fade = .24),
     night = list(
       blocks = c("#166B70", "#894534", "#415D91", "#863F66", "#376C51", "#795D28"),
       series = c("#66EEE2", "#FFB582", "#E2BCFF", "#FCDF72"),
       border_colour = "#111D31", label_colour = "#F4FAFF", metric_label_colour = "#E6EEF9",
       grid_colour = "#425571", axis_colour = "#607894", polar_grid = "arc",
-      label_size = 3.9, border_width = .76, line_width = 1.07, point_size = 2.7,
+      ring = c(.46, .52, .62), band = "#1A304B", shape = 18L, radial = TRUE,
+      label_size = 3.9, border_width = .76, line_width = 1.07, point_size = 3.8,
       fill_alpha = .12, gap = .085, fade = .15),
     report = list(
       blocks = c("#2A5674", "#28736E", "#674E87", "#934954", "#42613C", "#795724"),
       series = c("#164B9D", "#CB481B", "#167551", "#784D93"),
       border_colour = "white", label_colour = "white", metric_label_colour = "#152D43",
       grid_colour = "#A5B5C3", axis_colour = "#C4CCD3",
-      label_size = 3.65, border_width = .82, line_width = 1, point_size = 2.45,
+      ring = c(.72, .46, .46), shape = 15L, axis_type = "dashed",
+      label_size = 3.65, border_width = 1.2, line_width = 1, point_size = 2.45,
       fill_alpha = 0, gap = .045, fade = .10))
-  style$tick_size <- 2.5
+  if (is.null(style$shape)) style$shape <- 19L
+  if (is.null(style$grid_type)) style$grid_type <- "solid"
+  if (is.null(style$axis_type)) style$axis_type <- "solid"
+  style$tick_size <- if (preset == "report") 3 else 2.5
   style$grid_width <- if (preset == "report") .35 else .25
   style$axis_width <- .25
   style
@@ -119,10 +149,10 @@ style_params <- function(params, s) {
   if (is.null(params$sunburst_radii) && !is.null(z$gap)) z$radar_gap <- z$gap * params$radar_radius
   keys <- setdiff(intersect(names(z), names(params)), params$explicit)
   params[keys] <- z[keys]
-  if (!is.null(z$blocks) && is.null(params$blocks_colors)) {
+  if (is.null(params$blocks_colors)) {
     params$blocks_colors <- theme_palette(z$blocks, s$root_order)
   }
-  if (!is.null(z$series) && is.null(params$group_colors) &&
+  if (is.null(params$group_colors) &&
       (s$layout == "group" || is.null(params$metric_colors)) && nrow(s$radar)) {
     params$group_colors <- theme_palette(z$series, s$group_order)
   }

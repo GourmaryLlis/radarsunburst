@@ -1,21 +1,21 @@
-# radarsunburst 0.4.0 development checks
+# radarsunburst 0.5.0 technical review
 
-2026-12-16. Previous [0.3.0 evidence](docs/history/release-evidence-0.3.0.md).
-The source candidate in `artifacts/release/radarsunburst_0.4.0.tar.gz` has SHA-256
-`606cd89f2e9ca6a8dfdf056b7750e6b9af59c24cfd542f1744dbf3a738432486`.
+16 December 2026. Previous [0.4.0 evidence](docs/history/release-evidence-0.4.0.md).
+Source archive radarsunburst_0.5.0.tar.gz, SHA-256
+`bf31979d463c8dc67f7feb875d3e2b77492f176f9e198fa835d1cc39a743b8e9`.
 
-| Stage | Result |
+| Stage | Status and evidence |
 | --- | --- |
-| Local testthat | 442 passed, zero warnings, failures or skips |
-| Windows R 4.6.1 | release/run-e2fcejk7, R CMD check --as-cran, 0 errors, 0 warnings, 1 NOTE |
-| Windows R-devel r90643 | devel/artifact-6n84hs1l, same archive and result |
-| Installed checks | Fresh session, legacy and aligned profiles, widget creation |
-| Minimum ggplot2 3.5.0 | Built all three new themes, verified merged line/marker traces and both legends |
+| Implementation and documentation | Complete. Illustrated package help, English datasets, executable examples and vignette |
+| Local testthat | 819 passed, 0 failed, 0 errors, 0 warnings, 0 skips |
+| Windows release R 4.6.1 | release/run-jnvrzsin, 0 errors, 0 warnings, 1 NOTE (New submission) |
+| Windows R-devel r90643 | devel/artifact-kyusb0ds, identical tarball, same result |
+| Installed examples | R 4.4.3, ggplot2 4.0.2. Help search, vignette and 43 exported calls exercised |
+| Compatibility | ggplot2 3.5.0 smoke checks including the new channels. Plotly may move horizontal legend keys |
+| Interaction | Offline Chrome hover and series hide/restore checked in both case studies |
+| Publication | Pending maintainer visual, attribution and rights review. No submission |
 
-Offline Chrome checks covered the two legends, point hover and toggling for full, semicircle, fan and enrichment examples.
-
-Both NOTEs were solely New submission. The logs are in the adjacent
-radarsunburst-checks workspace under the paths above, in
-`radarsunburst.Rcheck/00check.log`. GitHub Actions builds its own archive.
-Browser checks, visual acceptance and maintainer authorship review are separate.
-No submission to CRAN, Win-builder or PyPI.
+Run `tools/check.ps1 -Runtime release` then `tools/check.ps1 -Runtime devel -Tarball <archive>`.
+Logs are under the adjacent radarsunburst-checks workspace in each run's
+radarsunburst.Rcheck/00check.log. GitHub Actions creates its own artifact.
+See [performance and invariants](docs/properties.md).

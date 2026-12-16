@@ -68,7 +68,7 @@ radar_sunburst_data <- function(data, metrics = NULL, group = NULL, hierarchy,
 }
 
 compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group_order,
-                            root_order, branch_order, stat, radius, style, fan_angle, rules) {
+                            root_order, branch_order, stat, radius, style, fan_angle, rules, channels = list()) {
   radius <- match.arg(radius, c("count", "uniform"))
   style <- match.arg(style, c("circle", "semicircle", "fan"))
   positive_scalar(fan_angle, "fan_angle")
@@ -185,69 +185,7 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
       }
     }
   }
-  # This collector belongs only to this call; recursion never writes to a caller
-  # environment or the user's workspace.
-  collector <- new.env(parent = emptyenv())
-  collector$nodes <- list()
-  collector$used_orders <- character()
-  root_counts <- lengths(root_rows)
-  weights <- root_counts
-  if (radius == "uniform") weights[] <- 1
-  widths <- unname(arc_widths(weights, arc, rules$width[["ROOT"]]))
-  edges <- c(0, cumsum(widths)) - (if (style == "circle") widths[1L] else arc) / 2
-  add_node <- function(rows, level, path, parent_id, root_id, parent_count,
-                       root_count, a, b) {
-    id <- path_id(path)
-    if (level == 1L) root_id <- id
-    count <- length(rows)
-    node <- data.frame(id = id, parent_id = parent_id, root_id = root_id,
-                       level = level, label = utils::tail(path, 1L), root = path[1L],
-                       count = count, parent_count = parent_count,
-                       root_count = root_count, total_count = nrow(data),
-                       parent_proportion = count / parent_count,
-                       root_proportion = count / root_count,
-                       global_proportion = count / nrow(data), start = a, end = b,
-                       stringsAsFactors = FALSE)
-    node$path <- list(path)
-    collector$nodes[[length(collector$nodes) + 1L]] <- node
-    if (level == length(hierarchy)) return(invisible(NULL))
-    next_labels <- categories[[level + 1L]][rows]
-    children <- unique(next_labels[nzchar(next_labels)])
-    preferred <- branch_order[[id]]
-    if (!is.null(preferred)) {
-      children <- check_order(preferred, children, paste0("branch_order[['", id, "']]"))
-      collector$used_orders <- c(collector$used_orders, id)
-    }
-    # Terminal records have a real share of the parent, but no painted child.
-    cursor <- a + (b - a) * sum(!nzchar(next_labels)) / count
-    if (!length(children)) return(invisible(NULL))
-    children <- sibling_order(children, rules$order[[id]])
-    by_child <- split(rows, factor(next_labels, levels = children))
-    widths <- arc_widths(lengths(by_child), b - cursor, rules$width[[id]])
-    for (child in children) {
-      child_end <- cursor + widths[[child]]
-      add_node(by_child[[child]], level + 1L, c(path, child), id, root_id, count,
-               root_count, cursor, child_end)
-      cursor <- child_end
-    }
-    invisible(NULL)
-  }
-  for (i in seq_along(root_order)) {
-    add_node(root_rows[[i]], 1L, root_order[i],
-             NA_character_, NA_character_, nrow(data), root_counts[i],
-             edges[i], edges[i + 1L])
-  }
-  unknown_orders <- setdiff(names(branch_order), collector$used_orders)
-  if (length(unknown_orders)) {
-    stop("`branch_order` refers to unknown or terminal parent IDs: ",
-         paste(unknown_orders, collapse = ", "), ".", call. = FALSE)
-  }
-  nodes <- do.call(rbind, collector$nodes)
-  rownames(nodes) <- NULL
-  paths <- union(names(rules$order), names(rules$width))
-  if (length(setdiff(paths, c("ROOT", nodes$parent_id)))) {
-    stop("Unknown or terminal parent path for order or width.", call. = FALSE)
-  }
+  nodes <- layout_nodes(categories, root_order, branch_order, radius, style, arc, rules, channels)
   roots <- nodes[nodes$level == 1L, ]
   angles <- if (aligned) {
     (roots$start + roots$end) / 2
@@ -292,9 +230,6 @@ check_order <- function(order, observed, name) {
   order
 }
 
-path_id <- function(path) {
-  components <- vapply(path, function(x) {
-    paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(x)))), collapse = "")
-  }, character(1L))
-  paste(components, collapse = ".")
-}
+hex_label <- function(x) paste(as.character(charToRaw(enc2utf8(x))), collapse = "")
+
+path_id <- function(path) paste(vapply(path, hex_label, ""), collapse = ".")

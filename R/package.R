@@ -1,0 +1,62 @@
+#' radarsunburst: read a hierarchy and compare its root categories
+#'
+#' Start with [radar_sunburst()] for a finished plot, or combine
+#' [geom_radsun()] with ggplot2. In the R console, use
+#' `?radarsunburst` for this page and
+#' `vignette("radar-sunburst", package = "radarsunburst")` for the worked tutorial.
+#' Run `example("radarsunburst")` to draw both figures.
+#'
+#' @section One row is one record:
+#' Supply a data frame. In `aes()`, list the columns of `hierarchy` from the
+#' inside out. A blank child ends a branch. Order is never inferred.
+#' Each numeric column of `metrics` becomes a separate profile. By default
+#' the arithmetic mean is computed for each root, and counts determine angles.
+#' A spoke always bisects its root. Use common limits and angles for comparison.
+#' Polygon area depends on axis order and is not an overall score.
+#' Leave group unset unless using legacy group-by-metric means.
+#'
+#' @section Example 1. Assessment tasks:
+#' \if{html}{\figure{school.png}{options: width="640" alt="Two school classes on an open radar"}}
+#' [radar_school] ends at three different depths. Read each line at a spoke,
+#' then follow its sector outward. Empty space after Service means the
+#' records stop there. Open profiles have no closing edge or area.
+#'
+#' @section Example 2. Differential expression:
+#' \if{html}{\figure{enrichment.png}{options: width="640" alt="Five enriched subcategories with representative pathways"}}
+#' [radar_enrichment] uses paired GEO lung samples. Compare like-coloured
+#' points across systems. The two profiles have different units.
+#' Only five subcategories passed BH adjustment. Stars denote pathways
+#' independently passing that test. The gap beyond Axon guidance means
+#' no hit reached the stricter display threshold. See the dataset help
+#' for sampling, filtering and sources. Both scripts are installed under
+#' `system.file("examples", package = "radarsunburst")`.
+#'
+#' @section Function guide:
+#' * [radar_sunburst_data()] computes statistics, paths, counts and angles
+#'   without drawing. [radsun_extract()] reads summaries, nodes, points and
+#'   generated layer indices from a plot or ggplot_build() result.
+#' * [scale_radar_manual()] replaces scores by root name.
+#'   [algorithm_radar_manual()] computes them from a function.
+#'   Use stat = NA to start empty or "echofalse" for pure sectors.
+#' * [radius_root_manual()] sets angles. [order_root_manual()] orders roots.
+#'   Use [radius_layer1_manual()] and [order_layer1_manual()] for children,
+#'   [radius_layer2_manual()] and [order_layer2_manual()] for grandchildren,
+#'   [radius_layer_manual()] and [order_layer_manual()] at any path depth.
+#' * [sunburst_color_manual()] controls edges and margins.
+#'   [sunburst_fill_manual()] paints individual sectors.
+#'   [sunburst_text_manual()] changes labels, type and position.
+#'   [sunburst_label_manual()], [sunburst_size_manual()] and
+#'   [sunburst_font_manual()] accept the same text arguments.
+#' * [sunburst_alpha_gradient()], [sunburst_fill_gradient()] and
+#'   [sunburst_color_gradient()] map numeric node averages. Append 2 for
+#'   diverging scales or n for multiple stops. fil means fill. col and
+#'   colour mean color. All forms are listed on the linked scale page.
+#' * [theme_radar_sunburst()] sets the default style. [theme_radsun_paper()]
+#'   uses light dotted guides, [theme_radsun_night()] adds alternating bands
+#'   and [theme_radsun_report()] prioritises first-level comparisons.
+#' * [radar_sunburstly()] creates an optional interactive Plotly widget.
+#'   Use ggplot2::ggsave() to save a static chart.
+#' @example inst/examples/school.R
+#' @example inst/examples/enrichment.R
+#' @aliases radarsunburst
+"_PACKAGE"

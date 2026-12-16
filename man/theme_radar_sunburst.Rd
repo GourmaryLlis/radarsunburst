@@ -28,9 +28,9 @@ theme_radsun_report(...)
 
 \item{base_family}{Font family for plot and geometry text.}
 
-\item{preset}{"classic" retains the initial appearance. "paper" uses
-pale rings and fine circular guides. "night" uses high contrast on a
-dark background. "report" uses stronger boundaries and a polygon grid
+\item{preset}{"classic" uses NPG hues. "paper" uses
+fine dotted guides and narrow outer rings. "night" uses high contrast on a
+dark background with concentric bands and diamond markers. "report" uses stronger boundaries and a polygon grid
 for full circles. Open plots always span both angular boundaries.}
 
 \item{grid_colour, axis_colour}{Optional colours for radar rings and spokes.}

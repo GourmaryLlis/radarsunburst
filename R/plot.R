@@ -36,7 +36,7 @@ radar_sunburst <- function(data, metrics = NULL, group = NULL, hierarchy, ...,
 # Parameter defaults live only in geom_radsun().
 radsun_components <- function(params, summary = NULL) {
   if (is.null(summary)) {
-    args <- c(names(formals(radar_sunburst_data)), "rules")
+    args <- c(names(formals(radar_sunburst_data)), "rules", "channels")
     summary <- do.call(compute_summary, params[args])
   }
   params <- style_params(params, summary)
@@ -53,7 +53,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                          metric_label_colour, label_angle, label_family, line_width, point_size,
                          fill_alpha, border_width, ticks, radar_gap, label_format, label_face,
                          label_lineheight, label_hjust, label_vjust, margin, border_colour, rules,
-                         polar_grid, style_defaults) {
+                         polar_grid, style_defaults, channel_names) {
   z <- style_defaults
   polar_grid <- match.arg(polar_grid, c("auto", "arc", "full"))
   metrics <- s$metrics
@@ -65,6 +65,12 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   if (polar_grid == "auto" && !is.null(z$polar_grid)) polar_grid <- z$polar_grid
   positive_scalar(radar_gap, "radar_gap", zero = TRUE)
   positive_scalar(label_lineheight, "label_lineheight")
+  for (key in c("label_hjust", "label_vjust")) {
+    value <- get(key)
+    if (!rlang::is_string(value) && (!is.numeric(value) || length(value) != 1L || !is.finite(value))) {
+      stop(key, " must be one justification or finite number.", call. = FALSE)
+    }
+  }
   validate_colors(border_colour, "border_colour", scalar = TRUE)
   if (!is.logical(show_metric_labels) || length(show_metric_labels) != 1L ||
       is.na(show_metric_labels)) {
@@ -102,7 +108,8 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   }
   start <- if (pure) 0 else if (aligned) radar_radius + radar_gap else ring_end + 0.08
   if (is.null(sunburst_radii)) {
-    sunburst_radii <- start + seq.int(0, length(hierarchy)) * 0.55
+    ring <- if (is.null(z$ring)) .55 else z$ring
+    sunburst_radii <- start + c(0, cumsum(ring[pmin(seq_along(hierarchy), length(ring))]))
   }
   increasing_radii(sunburst_radii, length(hierarchy) + 1L, "sunburst_radii", zero = pure)
   if (aligned && !isTRUE(all.equal(sunburst_radii[1L], start))) {
@@ -120,9 +127,6 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       stop("`metric_labels` must contain one non-empty label per metric.", call. = FALSE)
     }
     if (aligned) {
-      if (is.null(metric_colors) && is.null(group_colors)) {
-        metric_colors <- grDevices::hcl.colors(length(metrics), "Dark 2")
-      }
       if (!is.null(metric_colors) && !is.null(group_colors)) {
         stop("Use only one of `metric_colors` and `group_colors`.", call. = FALSE)
       }
@@ -182,47 +186,13 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       nodes$fontface[nodes$level > 1] <- "plain"
     }
   }
+  if (isTRUE(z$radial) && !"label_angle" %in% z$explicit) {
+    leaf <- nodes$level == length(hierarchy) & nodes$level > 1L
+    nodes$angle[leaf] <- (180 - (nodes$start[leaf] + nodes$end[leaf]) * 90 / pi) %% 180 - 90
+  }
   nodes <- style_nodes(nodes, rules$nodes)
-  shapes <- lapply(seq_len(nrow(nodes)), function(i) {
-    xy <- annular_sector(nodes$start[i], nodes$end[i],
-                         sunburst_radii[nodes$level[i]],
-                         sunburst_radii[nodes$level[i] + 1L])
-    xy$id <- nodes$id[i]
-    xy$root <- nodes$root[i]
-    xy$tooltip <- nodes$tooltip[i]
-    xy$fill <- nodes$fill[i]
-    xy
-  })
-  plain <- all(nodes$margin == "all" & nodes$border == border_colour &
-                 nodes$linewidth == border_width & nodes$linetype == "solid")
-  p <- list()
-  edge <- if (plain && border_width > 0) border_colour else NA
-  fixed <- !is.na(nodes$fill)
-  if (any(!fixed)) {
-    depth <- if (is.null(z$fade)) rep(1L, nrow(nodes)) else nodes$level
-    groups <- split(which(!fixed), depth[!fixed])
-    p <- unname(lapply(groups, function(idx) {
-      opacity <- if (is.null(z$fade)) 1 else max(.45, 1 - z$fade * (depth[idx[1]] - 1))
-      radsun_geom("blocks", ggplot2::geom_polygon, do.call(rbind, shapes[idx]),
-        ggplot2::aes(group = .data$id, fill = .data$root), colour = edge, linewidth = border_width,
-        alpha = opacity, show.legend = if (depth[idx[1]] == min(depth[!fixed])) NA else FALSE)
-    }))
-  }
-  if (any(fixed)) {
-    p <- c(p, fixed_layers("blocks", ggplot2::geom_polygon, do.call(rbind, shapes[fixed]),
-      ggplot2::aes(group = .data$id), "fill", colour = edge, linewidth = border_width))
-  }
-  p <- c(p, list(ggplot2::scale_fill_manual(values = blocks_colors, breaks = s$root_order,
-                                            name = ggplot2::waiver(), drop = FALSE)))
-  if (!plain && any(nodes$margin != "none")) {
-    edges <- do.call(rbind, lapply(seq_along(shapes), function(i) {
-      sector_border(shapes[[i]], nodes[i, ])
-    }))
-    if (NROW(edges)) {
-      p <- c(p, fixed_layers("borders", ggplot2::geom_path, edges,
-        ggplot2::aes(group = .data$id), c("colour", "linewidth", "linetype")))
-    }
-  }
+  p <- block_layers(nodes, sunburst_radii, blocks_colors, border_colour, border_width,
+                    z, channel_names, rules$nodes)
   labels <- sector_text_data(nodes, sunburst_radii, nodes$size, min_label_size,
                              nodes$angle, max(sunburst_radii))
   if (nrow(labels)) {
@@ -268,13 +238,23 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       data.frame(x = radius(grid_ticks[i]) * sin(theta), y = radius(grid_ticks[i]) * cos(theta),
                  id = i, tooltip = "")
     }))
+    if (!is.null(z$band) && length(grid_ticks) > 1L) {
+      bands <- lapply(seq(2L, length(grid_ticks), by = 2L), function(i) {
+        ring <- annular_sector(-extent, extent, radius(grid_ticks[i - 1L]), radius(grid_ticks[i]))
+        ring$id <- i
+        ring$tooltip <- ""
+        ring
+      })
+      p <- c(p, list(radsun_geom("bands", ggplot2::geom_polygon, do.call(rbind, bands),
+        ggplot2::aes(group = .data$id), fill = z$band, colour = NA, show.legend = FALSE)))
+    }
     axes <- data.frame(x = 0, y = 0, xend = radar_radius * sin(angles),
                        yend = radar_radius * cos(angles), tooltip = "")
     p <- c(p, list(radsun_geom("grid", ggplot2::geom_path, grid, ggplot2::aes(group = .data$id),
-                                colour = z$grid_colour, linewidth = z$grid_width, show.legend = FALSE),
+                                colour = z$grid_colour, linewidth = z$grid_width, linetype = z$grid_type, show.legend = FALSE),
       radsun_geom("axes", ggplot2::geom_segment, axes,
         ggplot2::aes(xend = .data$xend, yend = .data$yend),
-        colour = z$axis_colour, linewidth = z$axis_width, show.legend = FALSE)))
+        colour = z$axis_colour, linewidth = z$axis_width, linetype = z$axis_type, show.legend = FALSE)))
     if (!circle) {
       edges <- c(-1, 1) * s$span / 2
       frame <- data.frame(x = 0, y = 0, xend = radar_radius * sin(edges),
@@ -326,7 +306,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
         ggplot2::aes(group = .data$series, colour = .data$series),
         linewidth = line_width),
       radsun_geom("points", ggplot2::geom_point, radar_points, ggplot2::aes(colour = .data$series),
-                           size = point_size),
+                           size = point_size, shape = z$shape),
       ggplot2::scale_colour_manual(values = group_colors, breaks = s$group_order,
                                    labels = series_labels,
                                    name = ggplot2::waiver(), drop = FALSE)))
@@ -359,12 +339,12 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     ggplot2::coord_fixed(xlim = c(-width, width),
                          ylim = c(lower, outer),
                          expand = FALSE, clip = "off"),
-    ggplot2::labs(x = NULL, y = NULL, fill = "Categories")))
+    ggplot2::labs(x = NULL, y = NULL, fill = if (is.null(channel_names$sunburst_fill)) "Categories" else channel_names$sunburst_fill)))
   if (nrow(s$radar)) {
     p <- c(p, list(ggplot2::labs(colour = if (aligned) "Series" else "Radar groups")))
   }
   for (component in p) {
-    if (inherits(component, "ScaleDiscrete") || inherits(component, "Coord")) {
+    if (inherits(component, "Scale") || inherits(component, "Coord")) {
       component$radsun_default <- TRUE
     }
   }
@@ -422,7 +402,6 @@ validate_colors <- function(x, name, scalar = FALSE) {
 }
 
 chart_colors <- function(colors, identifiers, name) {
-  if (is.null(colors)) colors <- grDevices::hcl.colors(length(identifiers), "Dark 3")
   if (!is.null(names(colors))) {
     if (anyDuplicated(names(colors)) || !setequal(names(colors), identifiers)) {
       stop("`", name, "` names must match every identifier exactly once.", call. = FALSE)
@@ -458,9 +437,14 @@ node_labels <- function(nodes, percent) {
 }
 
 node_tooltips <- function(nodes, percent) {
-  path <- vapply(nodes$path, function(x) paste(html_escape(x), collapse = " / "), character(1L))
+  path <- html_escape(vapply(nodes$path, paste, "", collapse = " / "))
   text <- paste0("Category path: ", path, "<br>Root category: ",
                  html_escape(as.character(nodes$root)), "<br>Count: ", nodes$count)
+  for (key in intersect(names(channel_keys), names(nodes))) {
+    value <- nodes[[key]]
+    if (is.numeric(value)) value <- format_number(value)
+    text <- paste0(text, "<br>", key, ": ", html_escape(value))
+  }
   if (percent == "none") return(text)
   denominator <- switch(percent, parent = nodes$parent_count, root = nodes$root_count,
                          global = nodes$total_count)
@@ -471,36 +455,37 @@ node_tooltips <- function(nodes, percent) {
 sector_text_data <- function(nodes, radii, size, minimum, angle, panel_radius) {
   size <- rep_len(size, nrow(nodes))
   angle <- rep_len(angle, nrow(nodes))
-  output <- lapply(seq_len(nrow(nodes)), function(i) {
-    r0 <- radii[nodes$level[i]]
-    r1 <- radii[nodes$level[i] + 1L]
-    theta <- (nodes$start[i] + nodes$end[i]) / 2
-    r <- (r0 + r1) / 2
-    x <- r * sin(theta)
-    y <- r * cos(theta)
-    if (!nzchar(nodes$display_label[i])) return(NULL)
-    lines <- strsplit(nodes$display_label[i], "\n", fixed = TRUE)[[1L]]
-    # Device-independent, conservative text bounds at a 180 mm panel diameter.
-    # Actual font metrics vary; crowded charts should be inspected at export size.
-    units_per_mm <- 2 * panel_radius / 180
-    fitted <- size[i]
-    fits <- function(text_size) {
-      half_width <- max(nchar(lines, type = "width")) * text_size * 0.60 * units_per_mm / 2
-      spacing <- if (is.null(nodes$lineheight)) 1.2 else nodes$lineheight[i]
-      half_height <- (1 + (length(lines) - 1) * spacing) * text_size * units_per_mm / 2
-      corners <- expand.grid(x = c(-half_width, half_width), y = c(-half_height, half_height))
-      rotation <- angle[i] * pi / 180
-      cx <- x + corners$x * cos(rotation) - corners$y * sin(rotation)
-      cy <- y + corners$x * sin(rotation) + corners$y * cos(rotation)
-      rho <- sqrt(cx^2 + cy^2)
-      offsets <- (atan2(cx, cy) - theta + pi) %% (2 * pi) - pi
-      all(rho > r0 + 0.015 & rho < r1 - 0.015) &&
-        all(abs(offsets) < (nodes$end[i] - nodes$start[i]) / 2 - 0.01)
-    }
-    while (fitted >= minimum && !fits(fitted)) fitted <- fitted * 0.9
-    if (fitted < minimum) return(NULL)
-    data.frame(index = i, x = x, y = y, label = nodes$display_label[i], size = fitted, tooltip = "")
-  })
-  result <- do.call(rbind, output)
-  if (is.null(result)) data.frame() else result
+  r0 <- radii[nodes$level]
+  r1 <- radii[nodes$level + 1L]
+  theta <- (nodes$start + nodes$end) / 2
+  r <- (r0 + r1) / 2
+  x <- r * sin(theta)
+  y <- r * cos(theta)
+  lines <- strsplit(nodes$display_label, "\n", fixed = TRUE)
+  spacing <- if (is.null(nodes$lineheight)) 1.2 else nodes$lineheight
+  w <- vapply(lines, function(v) max(0, nchar(v, type = "width")), 0) * .6
+  h <- 1 + (lengths(lines) - 1) * spacing
+  # Precompute rotated corners at unit size. Only shrink labels still too big.
+  rot <- angle * pi / 180
+  dx <- cbind(w, -w, w, -w) * panel_radius / 180
+  dy <- cbind(h, h, -h, -h) * panel_radius / 180
+  ux <- dx * cos(rot) - dy * sin(rot)
+  uy <- dx * sin(rot) + dy * cos(rot)
+  span <- (nodes$end - nodes$start) / 2 - .01
+  pending <- which(nzchar(nodes$display_label) & size >= minimum)
+  while (length(pending)) {
+    i <- pending
+    cx <- x[i] + ux[i, , drop = FALSE] * size[i]
+    cy <- y[i] + uy[i, , drop = FALSE] * size[i]
+    rho <- sqrt(cx^2 + cy^2)
+    offsets <- (atan2(cx, cy) - theta[i] + pi) %% (2 * pi) - pi
+    bad <- rho <= r0[i] + .015 | rho >= r1[i] - .015 | abs(offsets) >= span[i]
+    i <- i[rowSums(bad) > 0]
+    smaller <- size[i] * .9
+    size[i] <- ifelse(smaller < size[i], smaller, 0)
+    pending <- i[size[i] >= minimum]
+  }
+  i <- which(size >= minimum & nzchar(nodes$display_label))
+  data.frame(index = i, x = x[i], y = y[i], label = nodes$display_label[i],
+             size = size[i], tooltip = rep("", length(i)))
 }

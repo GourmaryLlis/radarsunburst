@@ -10,7 +10,8 @@ radsun_extract(x, what = c("summary", "nodes", "points", "layers"))
 \item{x}{A radar-sunburst ggplot or its ggplot2::ggplot_build() result.}
 
 \item{what}{"summary" returns the calculated layout, "nodes" adds degree
-widths and midpoint angles to the node table, "points" gives unscaled
+widths and midpoint angles to the node table (including any raw
+sunburst_fill, sunburst_colour and sunburst_alpha node summaries), "points" gives unscaled
 scores and Cartesian coordinates (with rendered colour for built plots),
 and "layers" gives the role and actual index of every generated layer.
 Roles may repeat, for example when some blocks have fixed fills.}

@@ -110,7 +110,7 @@ sibling_order <- function(labels, order) {
 arc_widths <- function(weights, span, rule) {
   if (is.null(rule)) return(span * weights / sum(weights))
   v <- rule$values
-  if (!is.numeric(v) || !length(v) || is.null(names(v)) || anyDuplicated(names(v)) ||
+  if (!is.numeric(v) || !is.null(dim(v)) || !length(v) || is.null(names(v)) || anyDuplicated(names(v)) ||
       !all(names(v) %in% names(weights)) || any(!is.finite(v)) || any(v <= 0)) {
     stop("Supply positive finite widths named by distinct siblings.", call. = FALSE)
   }
@@ -122,7 +122,7 @@ arc_widths <- function(weights, span, rule) {
   missing <- setdiff(names(weights), names(v))
   widths <- v * (pi / 180)
   left <- span - sum(widths)
-  if (if (length(missing)) left <= 0 else abs(left) > 1e-9) {
+  if (if (length(missing)) left <= 0 else abs(left) > span * 1e-10) {
     stop("Degree values must fit the available arc of ", signif(span * 180 / pi, 8),
          " degrees.", call. = FALSE)
   }

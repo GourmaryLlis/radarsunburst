@@ -13,6 +13,52 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 10,
 library(radarsunburst)
 ```
 
+## First example: compare classes on a semicircle
+
+The inner ring allocates space by task count. Service stops at the subject,
+Reading ends at the topic and Art continues to individual tasks. Follow a
+spoke to compare class means. A line stays open across the two ends of the arc.
+
+```{r school, fig.width=11, fig.height=6, code=readLines(system.file("examples", "school.R", package="radarsunburst"))}
+```
+
+## Second example: follow significant subcategories to genes
+
+The profiles use unfiltered enrichment statistics. The display filter
+leaves between zero and five genes per pathway. An empty interval means
+no gene passed the stricter display threshold. See `?radar_enrichment`
+for the paired design, tested universe and multiple-testing correction.
+The inner labels abbreviate the KEGG classes. A viral binding label does
+not establish infection. Different units share a numeric axis, so compare
+points of the same colour. Opacity is the mean pathway RF over displayed
+rows at each node and is separate from the radar statistics.
+
+```{r enrichment, fig.width=11, fig.height=10, code=readLines(system.file("examples", "enrichment.R", package="radarsunburst"))}
+```
+
+## Scales for sector appearance
+
+Map `sunburst_fill` (or `sunburst_fil`) to replace the default root fill.
+Map `sunburst_color`, `sunburst_colour` or `sunburst_col` for borders.
+`sunburst_alpha` controls sector opacity. Each node uses its own original
+rows, including those ending at that node. Numeric channels use the mean
+even when the radar shows a different statistic. Discrete colours use the
+mode, with ties going to the first observed value. Missing observations
+are ignored and a node with none left uses the scale's missing-value colour.
+Use `gradient` for endpoints, `gradient2` for a meaningful midpoint and
+`gradientn` for multiple stops. Control legend titles via scale names.
+
+```{r gradients}
+ggplot(radar_school, aes(hierarchy = c(subject, topic), metrics = c(A, B),
+    sunburst_fill = A - B, sunburst_alpha = B, sunburst_col = A)) +
+  geom_radsun(radar_limits = c(0,100), border_width = .8) +
+  sunburst_fill_gradient2(low = "#72BCCB", mid = "white", high = "#F5AB71",
+                          name = "A minus B") +
+  sunburst_alpha_gradientn(alphas = c(.6,.9,1), name = "Class B") +
+  sunburst_col_gradient(low = "#98ADBC", high = "#335168", name = "Class A") +
+  theme_radsun_paper()
+```
+
 ## Use the first ring to explain each spoke
 
 A row is one assessment item. A and B are scores for two different cohorts on

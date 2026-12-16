@@ -124,6 +124,7 @@ sector_border <- function(xy, node) {
                   vertical = list(c(n, 1L), c(n / 2, n / 2 + 1L)))
   do.call(rbind, lapply(seq_along(parts), function(j) {
     z <- xy[parts[[j]], c("x", "y")]
+    z$node <- node$id
     z$id <- paste(node$id, j)
     z$tooltip <- ""
     z$colour <- node$border

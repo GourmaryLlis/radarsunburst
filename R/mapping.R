@@ -24,11 +24,34 @@ mapped_columns <- function(value, fields) {
 resolve_radsun_mapping <- function(params, parent) {
   keys <- c("stat", "hierarchy", "metrics")
   local <- params$mapping
+  for (key in names(channel_keys)) {
+    aliases <- channel_keys[[key]]
+    values <- local[names(local) %in% aliases]
+    if (!length(values)) values <- parent[names(parent) %in% aliases]
+    if (!length(values)) next
+    if (length(values) > 1L) stop("Duplicate aliases for ", key, ".", call. = FALSE)
+    mapping <- values[[1L]]
+    expr <- rlang::get_expr(mapping)
+    value <- if (rlang::is_string(expr) && expr %in% names(params$data)) {
+      params$data[[expr]]
+    } else rlang::eval_tidy(mapping, data = params$data)
+    if (!is.null(dim(value)) || !length(value) || !length(value) %in% c(1L, nrow(params$data)) ||
+        !(is.numeric(value) || is.character(value) || is.factor(value) || is.logical(value))) {
+      stop(key, " needs one value per row or a scalar.", call. = FALSE)
+    }
+    if (key == "sunburst_alpha" && !is.numeric(value)) {
+      stop("sunburst_alpha must be numeric.", call. = FALSE)
+    }
+    if (is.numeric(value) && any(is.infinite(value))) stop(key, " contains infinite values.", call. = FALSE)
+    if (!is.numeric(value)) value <- as.character(value)
+    params$channels[[key]] <- rep_len(value, nrow(params$data))
+    params$channel_names[[key]] <- rlang::as_label(expr)
+  }
   params$mapping <- NULL
-  unknown <- setdiff(names(local), keys)
+  unknown <- setdiff(names(local), c(keys, unlist(channel_keys)))
   if (length(unknown)) {
     stop("Unsupported geom_radsun aesthetic: ", paste(unknown, collapse = ", "),
-         ". Use metrics, hierarchy or stat.", call. = FALSE)
+         ". See ?geom_radsun for supported mappings.", call. = FALSE)
   }
   for (key in keys) {
     if (!is.null(params[[key]])) {
@@ -60,4 +83,20 @@ resolve_radsun_mapping <- function(params, parent) {
     }
   }
   params
+}
+
+channel_keys <- list(sunburst_fill = c("sunburst_fill", "sunburst_fil"),
+                     sunburst_colour = c("sunburst_color", "sunburst_colour", "sunburst_col"),
+                     sunburst_alpha = "sunburst_alpha")
+
+node_value <- function(x, index, n) {
+  groups <- split(x, factor(index, levels = seq_len(n)))
+  if (is.numeric(x)) {
+    return(unname(vapply(groups, function(v) {
+      if (all(is.na(v))) NA_real_ else mean(v, na.rm = TRUE)
+    }, numeric(1L))))
+  }
+  unname(vapply(groups, function(v) {
+    if (all(is.na(v))) NA_character_ else radar_stats$mode(v[!is.na(v)])
+  }, character(1L)))
 }

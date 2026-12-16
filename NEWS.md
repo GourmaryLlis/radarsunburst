@@ -1,3 +1,14 @@
+# radarsunburst 0.5.0
+
+* Map sector alpha, fill and borders independently. New gradient, gradient2
+  and gradientn scales accept short spellings and British colour aliases.
+* Change layout, guides, markers, ring widths and label orientation with
+  chart-aware themes. The classic palette now uses NPG hues.
+* Aggregate by level and compute vertices and label bounds in batches.
+  Reject unrepresentably narrow sectors instead of drawing zero-width arcs.
+* Open ?radarsunburst for two illustrated, offline English examples.
+  The original demo keeps its schema and numbers, with English metadata.
+
 # radarsunburst 0.4.0
 
 * Add reusable paper, night and report ggplot2 themes for all chart layers.

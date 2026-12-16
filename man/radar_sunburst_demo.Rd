@@ -7,7 +7,7 @@
 \format{
 A data frame with 40 rows and 18 columns:
 \describe{
-\item{id, name}{Project identifier and Chinese project label.}
+\item{id, name}{Project identifier and English project label.}
 \item{series}{Radar group, Series1 through Series4.}
 \item{main_category, sub_category, leaf_category}{A three-level hierarchy;
 blank child values terminate a branch.}

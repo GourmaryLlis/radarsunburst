@@ -25,10 +25,10 @@
 #'   legend and hover. Legacy layout: axis labels.
 #' @param show_metric_labels Legacy only. Show axis names on a metric ring.
 #' @param blocks_colors,group_colors Optional colours in root or series order,
-#'   or named for every root or series. Root and legacy group defaults use Dark 3.
+#'   or named for every root or series. The defaults use NPG hues.
 #'   In the root layout prefer metric_colors for series.
 #' @param metric_colors One colour per series, named by column or in series order.
-#'   Defaults to Dark 2.
+#'   Defaults to a contrasting NPG pair.
 #'   Do not combine with group_colors in the root layout. Legacy layout:
 #'   one or more ring colours, default light grey.
 #' @param radar_radius Positive radius of the radar. Defaults to 1.
@@ -43,7 +43,7 @@
 #' @param min_label_size Minimum readable label size in millimetres.
 #' @param label_colour,metric_label_colour Colours of hierarchy labels and
 #'   radar ticks (also legacy metric labels).
-#' @param label_angle Clockwise text rotation in degrees, between -90 and 90.
+#' @param label_angle Counterclockwise text rotation in degrees, between -90 and 90.
 #'   The default is horizontal, which also converts reliably with ggplotly.
 #'   Nonzero angles are for static output; Plotly may not retain rotation.
 #' @param label_family Font family for labels and radar ticks. An empty string
@@ -60,6 +60,12 @@
 #' @param data A data frame, or NULL to use the data supplied to
 #'   `ggplot2::ggplot()`. Explicit data take priority.
 #' @param mapping A ggplot2 aes() mapping for metrics, hierarchy and stat.
+#'   Map sunburst_alpha (numeric), sunburst_fill (fil) or sunburst_color
+#'   (col, colour) to columns or row expressions, always with the sunburst_
+#'   prefix. Numeric values use the mean per complete path. Discrete fill and
+#'   border values use the most frequent label, first observed in a tie.
+#'   Missing values are omitted, all-missing nodes use scale na.value.
+#'   See [sunburst_fill_gradient()] for continuous scales.
 #'   Use bare column names or strings, individually or inside c(). An external
 #'   character vector can also be supplied. A local mapping overrides the
 #'   corresponding plot mapping. Do not duplicate a local mapping as an argument.
@@ -70,7 +76,7 @@
 #' @details
 #' The first hierarchy level also labels the radar axes. Each axis is on
 #' the angular bisector of its sector. One or more numeric columns define lines.
-#' The three special mappings are consumed when the component is added.
+#' The special mappings are consumed when the component is added.
 #' Generated layers calculate their own positions and ignore parent x/y mappings.
 #' Use literal statistic names such as `"median"` or a function.
 #' For the legacy grouped layout use explicit column-name arguments.
@@ -152,9 +158,10 @@ ggplot_add.radsun_layer <- function(object, plot, object_name = NULL, ...) {
   if (!is.data.frame(params$data)) {
     stop("`geom_radsun()` needs a data frame in `data` or `ggplot(data)`.", call. = FALSE)
   }
+  params$channels <- params$channel_names <- list()
   params <- resolve_radsun_mapping(params, plot$mapping)
-  # Consume only our three mappings, leaving other layers free to inherit x/y.
-  special <- intersect(names(plot$mapping), c("metrics", "hierarchy", "stat"))
+  # Consume only our mappings, leaving other layers free to inherit x/y.
+  special <- intersect(names(plot$mapping), c("metrics", "hierarchy", "stat", unlist(channel_keys)))
   if (length(special)) {
     plot$mapping <- plot$mapping[setdiff(names(plot$mapping), special)]
   }

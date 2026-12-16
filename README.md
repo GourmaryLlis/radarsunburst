@@ -1,281 +1,199 @@
 # radarsunburst
 
-**Development version 0.4.0.** Compare numeric series against the same
-categories that make up a counted sunburst. Each first-ring sector is a
-radar axis. The axis points at the arc midpoint, even with unequal counts.
+[![R package checks](https://github.com/diamondten8/radarsunburst/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/diamondten8/radarsunburst/actions/workflows/R-CMD-check.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22665D.svg)](LICENSE)
 
-## Switch themes on the same plot
+**Compare several groups on the same categories and see what makes up each category.**
+radarsunburst is a ggplot2 extension for tables that combine numeric measurements
+with a hierarchy. Each radar line represents a group or measure. Each spoke points
+to the middle of its category, and the rings show how records split into smaller
+groups. By default, a category with twice as many records gets twice the angle.
+
+## Which class did better, and on what kinds of tasks?
+
+![A semicircle comparing Class A and Class B across six subjects, with topics and individual tasks in the outer rings](man/figures/school.png)
+
+**Start at Sport.** Class B scored 90 on average and Class A scored 56. Follow
+that spoke outwards. Sport accounts for 3 of 18 tasks, so it gets 30° of the
+semicircle. Two tasks were ball sports and one was a sprint. The result and
+the mix of tasks are visible in the same place. In Art, the lead reverses
+(88 versus 66).
+
+[Run the school example](inst/examples/school.R) · [See the 18 input rows](data-raw/school.csv) · [Jump to installation](#installation)
+
+## When is this chart useful?
+
+Use it when the question has two parts. **How do groups compare within each
+category? How much does that category contribute, and what is inside it?**
+
+| Setting | One row | Radar profiles | Rings from the centre out |
+| --- | --- | --- | --- |
+| Education | Assessment task | Mean scores for two classes | Subject → topic → task |
+| Customer support | Support ticket | First reply time and resolution time in hours | Product → issue → cause |
+| Retail | Store | This year's and last year's sales per store | Region → city → store |
+| Ecology | Sampling site | Species richness in spring and autumn | Habitat → area → site |
+| Gene enrichment | Displayed hit in a pathway | Subcategory significance and rich factor | Subcategory → pathway → gene |
+
+Branches can end at different depths. In the school example, Service has no
+subgroups, Reading has topics, and Art has both topics and tasks. A missing
+outer ring means the branch stops there. Spokes stay aligned when widths change,
+so readers can follow a value to its underlying records without matching labels
+across separate charts.
+
+**Choose the denominator deliberately.** With one row per store, arc width
+measures the share of stores. It does not measure the share of sales. Use
+`radius = "uniform"` to compare equal-width categories or set angles manually.
+Keep the same order, angles and limits across charts. Read individual points for
+comparisons because polygon area also depends on the order and spacing of axes.
+
+## Installation
+
+```r
+# Development version from GitHub
+install.packages("remotes")  # once, if needed
+remotes::install_github("diamondten8/radarsunburst", build_vignettes = TRUE)
+```
+
+Building the vignette needs knitr, rmarkdown and Pandoc. For a local source archive
+use `install.packages("radarsunburst_0.5.0.tar.gz", repos = NULL, type = "source")`.
+
+## Draw your first chart
+
+```r
+library(radarsunburst)
+radar_sunburst(radar_school, "A", hierarchy = "subject")
+```
+
+For multiple groups, put one numeric column per group in a wide data frame.
+By default the package computes the mean of each column within each root.
+Here are the first few rows of the school example.
+
+| subject | topic | item | A | B |
+| --- | --- | --- | ---: | ---: |
+| Art | Drawing | Sketch | 88 | 66 |
+| Art | Drawing | Wash | 92 | 72 |
+| Art | Craft | Paper | 82 | 56 |
+| Art | Craft | Clay | 90 | 70 |
 
 ```r
 library(ggplot2)
-library(radarsunburst)
-d <- data.frame(subject = rep(LETTERS[1:5], 2), topic = rep(c("I", "II"), each = 5),
-                A = c(70, 50, 90, 60, 75, 80, 55, 85, 72, 90),
-                B = c(40, 75, 82, 90, 60, 50, 82, 60, 82, 70))
-base <- ggplot(d, aes(metrics = c(A, B), hierarchy = c(subject, topic)))
-p <- base + geom_radsun(radar_limits = c(0, 100)) +
-  labs(colour = "Class", fill = "Subject")
+base <- ggplot(radar_school, aes(
+  hierarchy = c(subject, topic, item), metrics = c(A, B), stat = "mean"
+))
+school <- base +
+  geom_radsun(style = "semicircle", radar_radius = 1.65,
+              radar_limits = c(0, 100), ticks = seq(0, 100, 25),
+              metric_labels = c("Class A", "Class B")) +
+  theme_radsun_paper(base_size = 12) +
+  labs(title = "Where do the two classes differ?",
+       fill = "Subject", colour = "Mean score")
+school
+```
+
+- **hierarchy** lists columns from inside to outside. Use trailing blanks or
+  missing values to end branches. Skipping an intermediate level is an error.
+- **metrics** supplies one line per finite numeric column. Leave `group` unset
+  for this layout. A circle needs three roots and an open profile needs two.
+- **stat** changes the summary. Try `"median"`, `"sd"`, `"p90"` or a function.
+  Use `NA` to reserve the centre for manual values, or `"echofalse"` for a pure sunburst.
+
+## Which pathways contribute to enriched gene sets?
+
+![Five significant KEGG subcategories, ten representative pathways and genes passing an effect-size filter](man/figures/enrichment.png)
+
+The **Immune** and **Development** subcategories have similar rich factors
+(8.44% and 8.37%). Their enrichment evidence differs considerably
+(−log₁₀ P of 7.40 and 3.12). Compare points **along the same line** because
+the two measures have different units.
+
+The five inner sectors are deliberately equal in angle. Each shows the two
+pathways with the smallest P values in its subcategory. An asterisk marks
+a pathway that independently passed BH correction. Opacity encodes pathway
+rich factor. The outer ring shows all hits with |log₂ fold change| ≥ 2.
+Axon guidance has no hit above that threshold. The filter only affects what
+is shown. The profiles use the full tested sets.
+
+[Run the enrichment example](inst/examples/enrichment.R) · [View the plotted rows](data-raw/enrichment.csv) · [Paired differential analysis](data-raw/01-deg.R) · [Enrichment](data-raw/02-enrichment.R) · [Display filter](data-raw/03-select.R)
+
+These are independent calculations from 60 matched pairs in
+[GEO GSE19804](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE19804)
+([Lu et al., 2010](https://pubmed.ncbi.nlm.nih.gov/20802022/)) using the
+[KEGG PATHWAY](https://www.kegg.jp/kegg/pathway.html) hierarchy.
+The package includes a small table of calculated results and abbreviated
+labels. See `?radar_enrichment` for the tested universe and
+[KEGG terms](https://www.kegg.jp/kegg/legal.html) before accessing the service.
+
+## Choose a style for the same data
+
+| Paper | Night | Report |
+| :---: | :---: | :---: |
+| ![Fine dotted circles and open markers](docs/figures/paper.png) | ![Alternating reference bands, diamonds and radial labels](docs/figures/night.png) | ![Polygon grid, square markers and wide category ring](docs/figures/report.png) |
+| Fine guides, open markers | Alternating bands, radial labels | Wide roots, square markers |
+
+```r
+p <- base + geom_radsun(radar_radius = 1.5, radar_limits = c(0, 100),
+                        metric_labels = c("Class A", "Class B")) +
+  labs(title = "Class performance", fill = "Subject", colour = "Score")
 p + theme_radsun_paper()
 p + theme_radsun_night()
-p + theme_radsun_report() + theme(legend.position = "right")
-base + geom_radsun(style = "semicircle", radar_limits = c(0, 100)) +
-  theme_radsun_paper()
-base + geom_radsun(style = "fan", polar_grid = "full") + theme_radsun_night()
+p + theme_radsun_report()
 ```
 
-Presets control sector shades, gap, labels, radar lines, points, fills,
-grid and legend styling. Explicit geom arguments, manual path overrides and
-replacement scales take precedence. Open plots draw concentric arcs to both
-boundaries. Set `polar_grid = "full"` to show the full reference circles
-without closing the data line. The classic preset preserves the original
-polygon grid for circular plots.
+For an open profile choose `style = "fan"` or `"semicircle"`. Both keep
+the line open. Use `polar_grid = "full"` to retain complete reference circles.
+The default palette uses [NPG hues](https://nanx.me/ggsci/reference/pal_npg.html)
+without requiring ggsci.
 
-## A ten-item assessment
-
-A row is one assessment item. The first ring shows how many items assess
-each subject. The next ring breaks subjects down by topic. The central lines
-show how cohorts A and B performed within each subject.
+## Add a visual variable or highlight one branch
 
 ```r
-library(ggplot2)
-library(radarsunburst)
+ggplot(radar_school, aes(hierarchy = c(subject, topic), metrics = c(A, B),
+    sunburst_alpha = A, sunburst_fil = A - B, sunburst_col = B)) +
+  geom_radsun(radar_limits = c(0, 100), label_colour = "black") +
+  sunburst_fill_gradient2(low = "#71B6CC", mid = "white", high = "#EE9D65") +
+  sunburst_color_gradient(low = "#8B99A3", high = "#25394F") +
+  sunburst_alpha_gradientn(c(.6, .75, 1)) + theme_radsun_paper()
 
-items <- data.frame(
-  subject = rep(c("Art", "PE", "Music", "Science"), c(4, 3, 2, 1)),
-  topic = c("Draw", "Draw", "Craft", "Craft", "Track", "Track",
-            "Ball", "Voice", "Piano", "Lab"),
-  A = c(90, 90, 70, 30, 50, 60, 55, 85, 95, 65),
-  B = c(60, 60, 50, 50, 80, 95, 95, 60, 70, 85)
-)
-p <- ggplot(items, aes(metrics = c(A, B),
-                       hierarchy = c(subject, topic), stat = "mean")) +
-  geom_radsun(label_format = "global", radar_limits = c(0, 100),
-              metric_colors = c(A = "#C2410C", B = "#155AC0"),
-              fill_alpha = 0.12) +
-  theme_radar_sunburst()
-p
-s <- attr(p, "radar_sunburst_summary")
-s$angles * 180 / pi  # 0, 126, 216, 270 clockwise from the top
-s$radar               # A: 70, 55, 90, 65. B: 55, 90, 65, 85.
-```
-
-- `hierarchy` names the levels from inside to outside. Use at least three
-  observed top-level categories. The first ring begins at `radar_radius`.
-  Blank trailing levels end a branch. Skipped levels are errors.
-- `metrics` names one or more numeric columns. Each gets one line and fill.
-  Each row counts once. Series order follows the supplied column names.
-- `stat` applies to each root and series. Choose `"mean"` (default),
-  `"median"`, `"mode"` (ties use first occurrence), `"min"`, `"max"`,
-  `"first"`, `"last"` (input order), a function returning one finite
-  number, or see `?radar_sunburst_data` for measures of spread and quantiles.
-- Put the same aes() in geom_radsun() for a local mapping. Explicit arguments
-  and local aes() override plot mappings. Use one local source per key.
-  The generated layers have their own calculated coordinates.
-- Non-finite or nonnumeric observations are rejected before aggregation.
-  Manual mode reads scores only from the manual table. Automatic limits use
-  displayed statistics. For comparable charts supply fixed limits and check
-  the angles, since changing counts can change polygon area.
-- For 0.2.0 background only, inspect [the Chinese guide](docs/GUIDE-zh.md) and
-  [illustrated PDF](docs/radarsunburst-guide-zh.pdf).
-
-```r
-rubric <- data.frame(subject = c("PE", "Science", "Music", "Art"),
-                     A = c(60, 65, 85, 78), B = c(88, 85, 70, 58))
-ggplot(items) +
-  geom_radsun(aes(metrics = c(A, B), hierarchy = c(subject, topic),
-                  stat = NA), radar_limits = c(0, 100)) +
-  scale_radar_manual(rubric) +
-  theme_radar_sunburst()
-radar_sunburst_data(items, "A", hierarchy = "subject", stat = "median")$radar
-```
-
-## Change geometry independently of scores
-
-```r
-q <- p + order_root_manual(c("Art", "Music")) +
-  radius_root_manual(c(Art = 110)) +
-  radius_layer_manual("Art", c(Draw = 2, Craft = 1), unit = "radius") +
+p + order_root_manual(c("Art", "Music")) +
+  radius_layer_manual("Art", c(Drawing = 2, Craft = 1), unit = "radius") +
   sunburst_fill_manual(path = c("Art", "Craft"), fil = "#396871") +
-  sunburst_text_manual(path = "Art", label = "Art", face = "italic") +
-  algorithm_radar_manual(function(x) median(x))
-b <- ggplot_build(q)
-radsun_extract(b, "layers")
-radsun_extract(b, "nodes")
-radsun_extract(b, "points")
+  sunburst_text_manual(path = "Art", face = "italic")
 ```
 
-- `radius = "uniform"` gives equal root angles. Counts and percentages stay
-  unchanged. Use any depth of parent path in `order_layer_manual()` or
-  `radius_layer_manual()`. Absolute degrees must fit the current parent.
-- `stat = NA` leaves room for a later override. `stat = "echofalse"` starts
-  sectors at zero and ignores both score overrides. A plot is constructed
-  before additions, so start with NA when the original statistic is undefined.
-- `style = "semicircle"` or `"fan"` gives open profiles without polygon fills.
-  Adjust `fan_angle`, `radar_gap`, `blocks_colors`, `metric_fill` and
-  `theme_radar_sunburst(preset = "paper")` independently.
-- Discrete ggplot2 fill scales target roots. Discrete colour scales target
-  radar series. Per-path overrides stay fixed. For interactive text try
-  `radar_sunburstly(p, text = function(x) sub("Count:", "Items:", x))`.
+A numeric sector mapping takes the mean of all non-missing observations under
+the path. Discrete fill and border mappings use the most frequent label,
+breaking ties in input order. A fill mapping replaces the category palette.
+Border colour has a separate scale from radar lines. Each sector has one solid
+colour. See `?sunburst_fill_gradient` for all spellings and scale variants.
 
-## Install a built source package
-
-Run in R after building the package (replace the filename with its actual path):
+## Inspect, interact and export
 
 ```r
-install.packages("radarsunburst_0.4.0.tar.gz", repos = NULL, type = "source")
+b <- ggplot_build(school)
+radsun_extract(b, "points")  # scores, axes, colours and coordinates
+radsun_extract(b, "nodes")   # paths, counts, proportions and angles
+radsun_extract(b, "layers")  # layer roles and indices
+ggsave("school.png", school, width = 11, height = 6, dpi = 300)
+if (requireNamespace("plotly", quietly = TRUE)) radar_sunburstly(school)
 ```
 
-Installation of development tools and optional dependencies is a separate user
-action. The package never installs software, changes the working directory or
-writes a file simply because a chart is created.
+Hover for paths and scores. Click a series in the legend to toggle its traces.
+Some label angles and legend layouts differ in Plotly. Use a single composite
+per plot with fixed coordinates. Faceting and transformed axes are unsupported.
 
-## Legacy grouped layout (version 0.1)
+## Documentation
 
-**The rest of the grouped examples use an explicit group argument.**
-Keep that argument to reproduce the original independent axes and group
-means. Omit it for the aligned layout above. In particular, a separate
-metric ring belongs only to the legacy layout.
+In an R console, run `?radarsunburst` for the illustrated guide,
+`example("radarsunburst")` for both examples and
+`vignette("radar-sunburst", package = "radarsunburst")` for the longer tutorial.
+The [workbook](tools/workbook.R) exercises all exported functions.
+The [vignette](vignettes/radar-sunburst.Rmd) also documents the legacy layout
+where explicit `group` selects profiles and numeric metrics form the axes.
+See [performance and invariants](docs/properties.md) and [technical checks](RELEASE-STATUS.md).
 
-Use a wide data frame: one counted record per row, at least three numeric metric
-columns, one radar-group column and one or more ordered hierarchy columns.
-`metrics = c("a", "b", "c")` selects the radar axes in clockwise order from the
-top. `group = "team"` selects the radar profiles. `hierarchy = c("type", "subtype")`
-selects the inner-to-outer category levels. These are column-name strings, not
-`aes(x, y)` mappings. Metric values must be finite and nonmissing; group and root
-identifiers must be nonblank. Blank lower levels end a branch. Column names must
-be unique. Numeric metrics should have comparable units; no axis standardisation
-is performed.
+## Credits
 
-### Draw a grouped chart with geom_radsun()
-
-```r
-library(radarsunburst)
-library(ggplot2)
-data(radar_sunburst_demo)
-
-metrics <- c("score_stability", "score_efficiency", "score_innovation",
-             "score_quality", "score_collaboration")
-hierarchy <- c("main_category", "sub_category", "leaf_category")
-
-p <- ggplot(radar_sunburst_demo) +
-  geom_radsun(
-    metrics = metrics, group = "series", hierarchy = hierarchy,
-    metric_labels = c("Stability", "Efficiency", "Innovation", "Quality",
-                      "Collaboration"), label_format = "root"
-  ) +
-  theme_radar_sunburst()
-p
-p + ggplot2::theme_minimal() + ggplot2::labs(title = "Fictional projects")
-```
-
-For a one-call chart with the default theme, the original interface remains:
-
-```r
-quick <- radar_sunburst(radar_sunburst_demo, metrics, "series", hierarchy)
-# Or supply data directly on the component:
-explicit <- ggplot() +
-  geom_radsun(data = radar_sunburst_demo, metrics = metrics,
-              group = "series", hierarchy = hierarchy) +
-  theme_radar_sunburst()
-```
-
-Both interfaces use the same calculations and standard ggplot2 geometry.
-`geom_radsun()` adds multiple layers, fill/colour/size scales and fixed coordinates.
-It preserves parent data, existing layers, titles and themes, and adds no theme.
-Its generated layers do not inherit parent `aes()` mappings: there is no shared
-raw-data x/y axis between the radar and hierarchy. It accepts a data frame in
-`data`, or inherits the parent ggplot's data when `data = NULL`. One composite per
-plot is supported; faceting and transformed axes are outside this interface's
-scope. Add replacement colour scales after the component and retain fixed linear
-coordinates. Annotations use the generated Cartesian coordinates.
-
-For your own table, change the column-name strings. Each row counts once in the
-sunburst, including repeated rows. There is no automatic deduplication or
-weighting. Numeric cells supply the radar values: a single row per group passes
-through unchanged; multiple rows are averaged. Missing/non-finite metrics are
-errors. Blank lower hierarchy cells end a branch; skipped levels are errors.
-
-`label_format = "none"` shows names and counts. Other choices are `"parent"` (direct
-parent; the roots use the whole table), `"root"` (top-level category) and
-`"global"` (whole table). The percentages never change the sector angles.
-
-The default common radar limits include the raw input minimum and maximum,
-plus 5% of their span on either side. Override with `radar_limits = c(0, 100)`
-when a fixed comparison scale is appropriate. The centre is the lower bound,
-not necessarily zero. The package does not independently standardise axes or
-make different units scientifically comparable.
-
-### Inspect, style and export a grouped chart
-
-```r
-s <- radar_sunburst_data(radar_sunburst_demo, metrics, "series", hierarchy)
-s$radar
-s$nodes[, c("label", "count", "parent_proportion", "root_proportion",
-             "global_proportion")]
-
-# Explicit, user-chosen output filename:
-ggplot2::ggsave("my-chart.png", p, width = 12, height = 8, dpi = 300)
-ggplot2::ggsave("my-chart.svg", p, width = 12, height = 8,
-                device = grDevices::svg)
-```
-
-Standard ggplot themes control titles, legends and backgrounds. Fill scales
-control root categories; colour scales control radar groups, including their
-translucent fill. Metric-ring colours and geometry text have separate function
-arguments. Keep the fixed coordinate ratio so circles remain circular. Font
-availability and export size affect label fit; inspect dense charts after export.
-The grey metric ring is omitted entirely by default (`metric_ring = NULL`).
-Metric names remain present in radar hover information. To add a labelled ring,
-set `metric_ring = c(1.06, 1.55)` and `show_metric_labels = TRUE`.
-
-```r
-if (requireNamespace("plotly", quietly = TRUE) &&
-    requireNamespace("htmlwidgets", quietly = TRUE)) {
-  w <- radar_sunburstly(p)
-  w
-  # Direct conversion also works:
-  plotly::ggplotly(p, tooltip = "text")
-  # Save explicitly; selfcontained = FALSE does not require Pandoc.
-  htmlwidgets::saveWidget(w, "my-chart.html", selfcontained = FALSE)
-}
-```
-
-The configured widget shows counts, denominators and means on hover, supports
-zoom, and toggles all traces of a radar group together. Category legends are
-explanatory; they do not filter records. Small hidden labels remain available
-on hover. Branch drill-down is not provided. Horizontal geometry text is the
-conversion default; nonzero rotations and some third-party theme elements can
-render differently in Plotly. The widget's categorical legend is unified by
-Plotly rather than laid out as two separate static guides.
-
-## Documentation and development
-
-See `vignette("radar-sunburst", package = "radarsunburst")` for a complete
-workflow, and `docs/QUICKSTART-zh.md` in the source checkout for Chinese guidance.
-Use `?geom_radsun` for the layer controls, `?radius_root_manual` for paths,
-`?sunburst_color_manual` for per-node styling and `?radsun_extract` for
-built plots. The illustrated 0.2.0 PDF predates the new manual API.
-
-Original prototype files are preserved on disk and excluded from the source
-tarball. `README-original.md` describes that prototype. New package code lives
-in `R/`; the old R Markdown document is no longer the package's code source.
-
-For a Windows walkthrough, open [MANUAL_CHECK](MANUAL_CHECK/README.md).
-Developer commands and release evidence are recorded in `RELEASE-STATUS.md`.
-Tests cover numerical contracts, variable hierarchy depth, themes and widget
-structure. Browser checks are also needed for actual interaction. A passing
-local test suite does not by itself establish CRAN readiness.
-
-## Authorship and AI assistance
-
-Muyao Shen is the sole author, maintainer and designated copyright holder.
-OpenAI Codex assisted with design, implementation, demonstration-data generation,
-documentation and automated verification. AI assistance is acknowledged as a
-tool contribution, not listed as a human author. The maintainer remains responsible
-for reviewing the work, approving the final figures and responding to CRAN.
-Automated checks and agent visual inspection are recorded separately; they do
-not assert that the maintainer has personally reviewed every line or result.
-
-The demonstration records are fictional. No reference image, third-party source
-code, credentials, original generated report, or development cache is bundled.
-Package source and demonstration data are distributed under the MIT licence.
+Muyao Shen is the author, maintainer and copyright holder. OpenAI Codex assisted
+with implementation, teaching examples, documentation and verification.
+Package code is available under the [MIT licence](LICENSE). The assessment
+and project records are fictional. The lung analysis uses the sources above.
