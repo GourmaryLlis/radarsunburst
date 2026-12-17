@@ -9,12 +9,11 @@
   endpoints, the diverging midpoint, manual overrides and within-branch variation. All 1,232
   expectations passed. The cross-check verified 405 combinations.
 
-## 0.7.0 checks
+## Guides and rotation
 
 - The [rotation and guide tests](../tests/testthat/test-guides-rotation.R)
   verify transformed points, open endpoints, bounding boxes, labels and
-  independent opacity, fill, border and radar guides. The testthat run
-  passed 1,217 expectations with zero skips, warnings or failures.
+  independent opacity, fill, border and radar guides.
 - [Cross-check](../tools/cross-check.R) checks four mapped channels across
   405 combinations of styles, themes and gradient types. Legends for two
   aesthetics can share a key when ggplot2 merges identical guides.
@@ -33,7 +32,7 @@
   are unchanged. Static files from the installed package reproduced both
   shipped PNG files byte for byte.
 
-## 0.6.0 baseline
+## Input diagnostics
 
 A usable chart needs a valid table and a meaningful unit of observation.
 The package checks the table. The analyst chooses the denominator. For the
@@ -70,10 +69,6 @@ rows show the first eight. Fix the first reported problem, then check again.
 
 ### Evidence
 
-- R 4.4.3, ggplot2 4.0.2 on Windows. The local testthat run passed 1,098
-  expectations with zero failures, errors, warnings or skips. covr 3.6.5
-  reported 100% source line coverage for the test suite. Missing optional
-  packages were simulated in a local copy of the wrapper.
 - [Screening tests](../tests/testthat/test-screening.R) compare mapped colours
   with ggplot2 for default, custom and transformed diverging scales.
   [Geometry tests](../tests/testthat/test-edges.R) reconstruct borders from

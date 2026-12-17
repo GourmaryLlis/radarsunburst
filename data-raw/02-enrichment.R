@@ -1,7 +1,7 @@
 # Academic access only. Check https://www.kegg.jp/kegg/rest/ before running.
 # Count unique measured genes per set and adjust each direction and level separately.
-folder <- "output/v5"
-cache <- "tmp/geo4"
+folder <- "output/analysis"
+cache <- "tmp/analysis"
 f <- file.path(cache, "hsa00001.json")
 if (!file.exists(f)) download.file("https://rest.kegg.jp/get/br:hsa00001/json", f, mode = "wb")
 tree <- jsonlite::fromJSON(f, simplifyVector = FALSE)

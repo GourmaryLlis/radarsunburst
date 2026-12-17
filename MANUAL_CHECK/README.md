@@ -7,7 +7,7 @@
 | `01_CHECK.cmd` | 这次先跑它 | 核对 `artifacts/release` 下的原始候选包和本目录 SHA-256。文件不符就停止，防止检查错版本。 |
 | `02_REBUILD.cmd` | 想学打包或改过源码 | 复制当前包输入到临时目录，再用 `R CMD build` 生成一份练习包，继续做相同检查。它不覆盖候选包，哈希通常会变。 |
 
-两个入口都先装到本轮独立的 `exercise/library`，从新 R 会话测试五个函数，生成静态图和交互图。然后依次做普通检查、本机严格检查、开发版严格检查。结果按时间保存在 `results/日期-时间-进程号/`。浏览器未打开时，双击该目录的 `index.html`。不要单独移动 HTML，旁边有它需要的脚本。
+两个入口都先装到本轮独立的 `exercise/library`，从新 R 会话测试核心函数，生成静态图和交互图。然后依次做普通检查、本机严格检查、开发版严格检查。结果按时间保存在 `results/日期-时间-进程号/`。浏览器未打开时，双击该目录的 `index.html`。不要单独移动 HTML，旁边有它需要的脚本。
 
 ## 怎么读结果
 
@@ -23,13 +23,13 @@
 
 **首次投稿提示要看全文。** 只有单独的 `New submission` 可解释为首次投稿。超时、网址、日期、依赖或其他文字要单独调查。本机记录的是实际安装版本，目录名 release 或 devel 不代表今天最新。请同时查 [本轮跨平台证据](../RELEASE-STATUS.md)。只要源码、帮助、测试、README 或 DESCRIPTION 等包输入变化，就重新构建、固定新哈希并在各环境复查。
 
-## 先看 0.4.0 的对齐图
+## 先看 对齐图
 
-打开 exercise/aligned.png 和 aligned.html。十项考核按 4、3、2、1 分给四科，角度依次是 0、126、216、270 度。A 的美术分数是 70。输入模板见[新手示例](../docs/QUICKSTART-zh.md)。其余演示保留旧版分组方式作为兼容性检查。
+打开 exercise/aligned.png 和 aligned.html。十项考核按 4、3、2、1 分给四科，角度依次是 0、126、216、270 度。A 的美术分数是 70。其余演示保留旧版分组方式作为兼容性检查。
 
 ## 复现旧版分组图
 
-打开 RStudio 新会话，把下面第一行路径换成本轮 `exercise/library` 的绝对路径，用正斜杠。安装结果留在独立目录，这个设置只在当前会话生效。详细练习见[中文手册](../docs/GUIDE-zh.md)。
+打开 RStudio 新会话，把下面第一行路径换成本轮 `exercise/library` 的绝对路径，用正斜杠。安装结果留在独立目录，这个设置只在当前会话生效。更多示例见[示例脚本](../inst/examples/)。
 
 ```r
 lib <- "E:/desktop/radarsunburst/MANUAL_CHECK/results/本轮文件夹/exercise/library"
@@ -64,4 +64,4 @@ radar_sunburstly(p)
 
 1. 按[扩展手册](https://cran.r-project.org/doc/manuals/r-release/R-exts.html)、[CRAN 政策](https://cran.r-project.org/web/packages/policies.html)和[投稿清单](https://cran.r-project.org/web/packages/submission_checklist.html)核对包名、维护邮箱、许可、说明、引用、依赖、时间和跨平台结果。首次未发布无需做旧版反向依赖比较。
 2. [Win-builder](https://win-builder.r-project.org/) 是可选的 Windows 补查。已有 Windows 结果时可按需要决定。本地通过后，如决定使用，先看构建包内 Maintainer 邮箱，在[上传页](https://win-builder.r-project.org/upload.aspx)选择 R-devel，上传同一份 .tar.gz。收到邮件后及时保存 00check.log 和实际 R 版本，结果通常约 72 小时后删除。不要公开私人下载链接。此操作与 CRAN 投稿分开。
-3. 你确认结果并决定投稿后，再看[投稿步骤](../docs/SUBMISSION-zh.md)。不要上传练习包、ZIP 或图形报告。审核期间不重复提交。
+3. 你确认结果并决定投稿后，再看[当前版本的检查记录](../RELEASE-STATUS.md)。不要上传练习包、ZIP 或图形报告。审核期间不重复提交。

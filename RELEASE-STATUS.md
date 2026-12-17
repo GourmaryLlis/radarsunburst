@@ -1,6 +1,6 @@
 # radarsunburst 0.7.1 technical review
 
-16 December 2026. Previous [0.7.0 evidence](docs/history/release-evidence-0.7.0.md).
+16 December 2026.
 Source archive radarsunburst_0.7.1.tar.gz, SHA-256
 `c8b6d641bdefc85348ba16e223093babf3f9f8a41b39f83ec086bf7a81514dd6`.
 

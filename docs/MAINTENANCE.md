@@ -6,9 +6,7 @@ CRAN check reports and review requests. A successful check is not CRAN acceptanc
 ## Before the first submission
 
 1. Review the public functions, numerical rules, English help and vignette.
-   `docs/QUICKSTART-zh.md` is the Chinese introduction. `docs/GUIDE-zh.md`
-   and `docs/radarsunburst-guide-zh.pdf` explain mappings, both plotting
-   interfaces, all five public functions and manual acceptance steps.
+   Use the installed package help and the runnable scripts in `inst/examples/`.
 2. Confirm the aligned series chart and the legacy grouped examples.
    Review the positions of axes at the root-sector midpoints and check manual values.
 3. Review `RELEASE-STATUS.md` and every NOTE in the actual check logs. Do not
@@ -58,20 +56,19 @@ archive rather than the installer that selected a Linux ARM archive on this runn
 After editing roxygen comments, run `roxygen2::roxygenise()` before checking.
 Use `testthat::test_local()` for behavioural tests. Do not add tests that rely on
 private files, a live service, credentials, or a particular current directory.
-Developer previews use `tools/prototype.R` and `tools/visual-qa.R`; they are not
-distributed in the CRAN source package.
+Use the installed gallery scripts for the two case studies. Run
+`tools/visual-qa.R` for small sectors, multilingual text and third-party themes.
+`tools/installed-smoke.R` checks the main interfaces in a fresh session.
+`tools/workbook.R` exercises all exported functions. Inspect static and
+interactive output before release.
 
-After installation, `tools/installed-smoke.R` checks five exports and both
-interfaces in a fresh session. `tools/manual-acceptance.R` runs the five-row
-teaching exercise; the maintainer must still inspect static and browser output.
-The current Chinese guide is tracked in docs/. From the repository root
-run `Rscript --vanilla tools/aligned-figures.R` (pkgload and ragg), then
-`python tools/build_aligned_guide.py` (ReportLab on Windows). Inspect the
-rendered pages in output/pdf/aligned before copying radarsunburst-guide-zh.pdf
-to docs/. The matching teaching data and runnable R script live in docs/lesson/.
- The original 0.1 generator
-in tools/build_guide.py describes the legacy workflow. See docs/history for
-the archived grouped guide.
+## Reproducing the enrichment table
+
+Run the numbered scripts in `data-raw/` in order from the project root.
+The first two fetch inputs on demand into `tmp/analysis/` and write results
+under `output/analysis/`. Check access terms before fetching KEGG data.
+The third replaces `data-raw/enrichment.csv`. Review the input hashes and
+changes before regenerating package data. No downloads occur at plot time.
 
 ## After acceptance
 

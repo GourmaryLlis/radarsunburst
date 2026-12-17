@@ -1,11 +1,11 @@
 # Processed GEO data. Check patient and chip IDs before fitting a paired model.
-dir.create("output/v5", recursive = TRUE, showWarnings = FALSE)
+dir.create("output/analysis", recursive = TRUE, showWarnings = FALSE)
 suppressPackageStartupMessages({
   library(limma)
   library(hgu133plus2.db)
 })
-folder <- "output/v5"
-cache <- "tmp/geo4"
+folder <- "output/analysis"
+cache <- "tmp/analysis"
 dir.create(cache, recursive = TRUE, showWarnings = FALSE)
 f <- file.path(cache, "GSE19804.gz")
 url <- "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE19nnn/GSE19804/matrix/GSE19804_series_matrix.txt.gz"

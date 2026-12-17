@@ -9,14 +9,8 @@
 ^docs$
 ^cran-comments\.md$
 ^RELEASE-STATUS\.md$
-^README-original\.md$
-^radar_sunburst\.Rmd$
-^radar_sunburst\.html$
-^radar_sunburst_bundle\.zip$
-^render\.R$
-^demo_data\.csv$
-^example$
 ^output$
 ^tmp$
 ^\._cache_gpg\.exe$
 ^tests/testthat/Rplots\.pdf$
+^PYTHON$

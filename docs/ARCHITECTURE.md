@@ -1,21 +1,21 @@
 # Aligned radar and counted hierarchy
 
-The five exports share one summary and geometry compiler. With group omitted,
+The plotting interfaces share one summary and geometry compiler. With group omitted,
 `radar_sunburst_data()` counts rows recursively and computes one value per
 series column per observed root. `R/axis-summary.R` handles statistics,
 finite inputs and manual tables. The summary stores series in rows and roots
 in columns. Each angle is the midpoint of the matching level-one node in
 radians clockwise from the top. Grid, spokes, outlines, points and fills use
-the same angles. The first ring inner radius equals the radar radius.
+the same angles. The first ring starts at the radar radius plus the configured gap.
 Automatic limits use plotted values. Explicit group selects the 0.1 layout,
 which retains means, raw limits, evenly spaced metric axes and optional ring.
 
 ## Data and aesthetics
 
-`R/mapping.R` resolves metrics, hierarchy and stat when the component is
+`R/mapping.R` resolves metrics, hierarchy, stat and sector aesthetics when the component is
 added. The component takes its own data or the parent data. Local arguments
 or aes() entries take priority over parent mappings. Local duplication is
-an error. These three keys are consumed before ordinary layers are built.
+an error. These keys are consumed before ordinary layers are built.
 A column symbol in c() is a name, not a vector of observations. Bare external
 character vectors work too. Manual scores are matched by root and metric name.
 No automatic reshaping or hierarchy inference takes place.
@@ -45,7 +45,7 @@ outside the supported scope. The one-call interface returns a standard ggplot wi
 Regression tests compare built layer data and numerical summaries across the
 two interfaces, all percentage conventions, inherited and explicit data, themes,
 preserved parent elements, reused specifications and direct/configured Plotly
-conversion. Installed-session checks verify all five exports. Static and actual
+conversion. Installed-session checks verify the installed plotting interfaces. Static and actual
 browser review remain separate from numerical and widget-structure tests.
 
 The previous candidate's check results do not cover changed source. Rebuild,

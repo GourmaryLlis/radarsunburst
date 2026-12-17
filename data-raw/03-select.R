@@ -1,7 +1,7 @@
 # Choose two lowest-P pathways per significant subcategory. Keep all strong
 # hits. A missing gene marks an intentionally unexpanded pathway.
-out <- "output/v5"
-paths <- readRDS("tmp/geo4/membership.rds")
+out <- "output/analysis"
+paths <- readRDS("tmp/analysis/membership.rds")
 de <- read.csv(file.path(out, "GSE19804-limma.csv"), colClasses = c(id = "character"))
 de <- de[de$deg, ]
 tab <- read.csv(file.path(out, "ORA-results.csv"))
