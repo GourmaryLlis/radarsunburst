@@ -1,27 +1,27 @@
 # 01 | Smallest call
 library(radarsunburst)
-radar_sunburst(radar_tickets, "reply", hierarchy = "category")
+radar_sunburst(radar_tickets, "reply", hierarchy = "category", orientation = "horizontal")
 
 # 02 | Two profiles on a semicircle
 library(ggplot2)
 d <- radar_tickets
 base <- ggplot(d, aes(hierarchy = c(category, issue, detail),
                       metrics = c(reply, solved), stat = "mean"))
-p <- base + geom_radsun(style = "semicircle", radar_limits = c(0, 100))
+p <- base + geom_radsun(orientation = "inward", style = "semicircle", radar_limits = c(0, 100))
 p + theme_radsun_standard()
 s <- radar_sunburst_data(d, c("reply", "solved"), hierarchy = "category")
 s$radar
 radsun_extract(ggplot_build(p), "points")
 
 # 03 | Change the statistic or supply one score per root
-one <- radar_sunburst(d, "reply", hierarchy = "category")
+one <- radar_sunburst(d, "reply", hierarchy = "category", orientation = "horizontal")
 v <- c(Delivery = 85, Billing = 70, Returns = 90, Account = 55, Other = 75)
 one + scale_radar_manual(values = v)
 p + algorithm_radar_manual(fun = function(x, root, metric, data) {
   if (root == "Delivery" && metric == "solved") mean(x[data$issue == "Delay"]) else mean(x)
 })
-base + geom_radsun(stat = NA) + theme_radar_sunburst()
-base + geom_radsun(stat = "echofalse") + theme_radsun_night()
+base + geom_radsun(orientation = "horizontal", stat = NA) + theme_radar_sunburst()
+base + geom_radsun(orientation = "horizontal", stat = "echofalse") + theme_radsun_night()
 
 # 04 | Choose angles and order
 p + order_root_manual(c("Delivery", "Account")) +
@@ -42,13 +42,13 @@ p + sunburst_fill_manual(path = "Delivery", fil = "#244863") +
   sunburst_label_manual(path = "Delivery", text = "Ship") +
   sunburst_font_manual(path = "Delivery", face = "italic", colour = "white") +
   sunburst_size_manual(path = "Delivery", size = 3.8) +
-  sunburst_text_manual(path = "Account", angle = 20, face = "bold")
+  sunburst_text_manual(path = "Account", face = "bold")
 
 # 06 | Three independent numeric channels
 g <- ggplot(d, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
                    sunburst_alpha = solved, sunburst_fil = reply - solved,
                    sunburst_col = reply)) +
-  geom_radsun(radar_limits = c(0, 100), border_width = .9) +
+  geom_radsun(orientation = "horizontal", radar_limits = c(0, 100), border_width = .9) +
   theme_radsun_paper()
 g + sunburst_fill_gradient2(low = "#61B4D9", mid = "white",
                             high = "#FF975A", midpoint = 0) +
@@ -93,10 +93,10 @@ source(system.file("examples", "enrichment.R", package = "radarsunburst"))
 tickets
 enrichment
 
-# 10 | Turn an open profile and compare label orientations
-for (direction in c("auto", "inward", "horizontal")) {
-  rotated <- base + geom_radsun(style = "fan", fandegree = 140, rotation = 35,
-                                orientation = direction, radar_limits = c(0, 100)) +
+# 10 | Turn an open profile and keep labels facing the centre
+for (turn in c(-35, 0, 35)) {
+  rotated <- base + geom_radsun(style = "fan", fandegree = 140, rotation = turn,
+                                orientation = "inward", radar_limits = c(0, 100)) +
     theme_radsun_standard()
   print(rotated)
 }

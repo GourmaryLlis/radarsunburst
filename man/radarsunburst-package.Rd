@@ -102,7 +102,8 @@ library(radarsunburst)
 tickets <- ggplot(radar_tickets,
   aes(hierarchy = c(category, issue, detail), metrics = c(reply, solved),
       sunburst_alpha = solved)) +
-  geom_radsun(style = "semicircle", radius = "count", radar_radius = 1.65, radar_gap = .1,
+  geom_radsun(orientation = "inward", style = "semicircle", radius = "count",
+              radar_radius = 1.65, radar_gap = .1,
               sunburst_radii = c(1.75, 2.52, 3.2, 3.8),
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               blocks_colors = c("#19ADA1", "#EB8D38", "#96B865", "#778DE2", "#DB7097"),
@@ -135,9 +136,6 @@ for (i in seq_len(nrow(nodes))) {
   amount <- if (nodes$level[i] == 1) {
     sprintf("\%.0f\%\%", 100 * nodes$global_proportion[i])
   } else as.character(nodes$count[i])
-  # Follow the arcs near the crown and align the ends with their spokes.
-  radial <- nodes$level[i] == 3 || nodes$label[i] \%in\% c("Delay", "Payment", "Invoice", "Profile")
-  labels[[paste0("angle", i)]] <- (90 * radial - nodes$midpoint[i] * 180 / pi + 90) \%\% 180 - 90
   name <- sub("Overseas", "Intl.", nodes$label[i])
   labels[[paste0("path", i)]] <- nodes$path[[i]]
   labels[[paste0("label", i)]] <- paste(name, amount, sep = "\n")
@@ -152,9 +150,9 @@ library(radarsunburst)
 enrichment <- ggplot(radar_enrichment,
   aes(hierarchy = c(system, pathway, gene), metrics = c(score, rich),
       stat = "first", sunburst_alpha = abs(logFC))) +
-  geom_radsun(radius = "uniform", radar_limits = c(0, 10),
+  geom_radsun(orientation = "horizontal", radius = "uniform", radar_limits = c(0, 10),
     radar_radius = 2.12, radar_gap = .09,
-    sunburst_radii = c(2.21, 2.91, 3.84, 4.84),
+    sunburst_radii = c(2.21, 3.8, 5.25, 6.52),
     ticks = c(0, 2.5, 5, 10), metric_fill = FALSE,
     metric_labels = c("-log10(P)", "Rich factor (\%)"),
     metric_colors = c("#004FA9", "#C33817"),
@@ -184,14 +182,12 @@ enrichment <- ggplot(radar_enrichment,
         plot.title = element_text(size = 23), plot.subtitle = element_text(size = 14),
         legend.key.size = grid::unit(6.5, "mm"), legend.spacing.y = grid::unit(5, "mm"))
 
-# Tangential labels follow the category arcs. Gene symbols point along spokes.
+# Keep the full circle horizontal, including the gene symbols.
 nodes <- radsun_extract(enrichment, "nodes")
 labels <- list()
 for (i in seq_len(nrow(nodes))) {
   leaf <- nodes$level[i] == 3
-  angle <- if (leaf || nodes$label[i] == "Adherens") 90 else 0
   labels[[paste0("path", i)]] <- nodes$path[[i]]
-  labels[[paste0("angle", i)]] <- (angle - nodes$midpoint[i] * 180 / pi + 90) \%\% 180 - 90
   labels[[paste0("size", i)]] <- c(4.9, 4.25, 4.1)[nodes$level[i]]
   if (!leaf) labels[[paste0("label", i)]] <- sub(" ([A-Za-z])", "\n\\\\1", nodes$label[i])
 }

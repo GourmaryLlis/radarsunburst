@@ -83,7 +83,7 @@ Use `gradient` for endpoints, `gradient2` for a meaningful midpoint and
 ```{r gradients}
 ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
     sunburst_fill = reply - solved, sunburst_alpha = solved, sunburst_col = reply)) +
-  geom_radsun(radar_limits = c(0,100), border_width = .8) +
+  geom_radsun(orientation = "horizontal", radar_limits = c(0,100), border_width = .8) +
   sunburst_fill_gradient2(low = "#72BCCB", mid = "white", high = "#F5AB71",
                           name = "Rate gap (pp)") +
   sunburst_alpha_gradientn(alphas = c(.1,.55,1), name = "Solved (%)") +
@@ -123,7 +123,7 @@ s <- radar_sunburst_data(radar_tickets, c("reply", "solved"),
 s$radar
 s$angles * 180 / pi
 rates <- aggregate(cbind(reply, solved) ~ category, radar_tickets, mean)
-radar_sunburst(radar_tickets, c("reply", "solved"), hierarchy = "category",
+radar_sunburst(radar_tickets, c("reply", "solved"), hierarchy = "category", orientation = "horizontal",
                stat = NA, radar_limits = c(0, 100)) +
   scale_radar_manual(rates) + theme_radsun_classic()
 ```
@@ -158,7 +158,7 @@ a branch; their angular share stays unpainted in outer levels rather than being
 redistributed to the remaining children.
 
 ```{r chart}
-p <- radar_sunburst(d, metrics, "series", hierarchy,
+p <- radar_sunburst(d, metrics, "series", hierarchy, orientation = "horizontal",
   metric_labels = c("Stability", "Efficiency", "Innovation", "Quality",
                     "Collaboration"),
   root_order = c("F", "C", "D", "B", "E"),
@@ -177,13 +177,13 @@ not x/y aesthetic mappings. The same core powers both plotting interfaces.
 
 ```{r component}
 component <- ggplot2::ggplot(d) +
-  geom_radsun(metrics = metrics, group = "series", hierarchy = hierarchy) +
+  geom_radsun(orientation = "horizontal", metrics = metrics, group = "series", hierarchy = hierarchy) +
   theme_radar_sunburst() + ggplot2::labs(title = "A composable interface")
 component
 stopifnot(identical(attr(component, "radar_sunburst_summary"), s))
 
 explicit <- ggplot2::ggplot() +
-  geom_radsun(data = d, metrics = metrics, group = "series", hierarchy = hierarchy) +
+  geom_radsun(orientation = "horizontal", data = d, metrics = metrics, group = "series", hierarchy = hierarchy) +
   ggplot2::theme_minimal()
 ```
 
@@ -209,7 +209,7 @@ showing 100% under the root convention should not be added together.
 selected <- s$nodes$label %in% c("D", "D1", "D1-1")
 s$nodes[selected, c("label", "count", "parent_count", "root_count",
                     "parent_proportion", "root_proportion", "global_proportion")]
-count_only <- radar_sunburst(d, metrics, "series", hierarchy, label_format = "none")
+count_only <- radar_sunburst(d, metrics, "series", hierarchy, orientation = "horizontal", label_format = "none")
 ```
 
 Use `label_format = "parent"`, `"root"`, `"global"` or `"none"`. This controls labels
@@ -237,7 +237,7 @@ Constant data get a nonzero range; negative and zero values are supported.
 
 ```{r limits}
 s$radar_limits
-fixed <- radar_sunburst(d, metrics, "series", hierarchy, radar_limits = c(0, 100))
+fixed <- radar_sunburst(d, metrics, "series", hierarchy, orientation = "horizontal", radar_limits = c(0, 100))
 attr(fixed, "radar_sunburst_summary")$radar_limits
 ```
 

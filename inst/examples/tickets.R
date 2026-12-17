@@ -5,7 +5,8 @@ library(radarsunburst)
 tickets <- ggplot(radar_tickets,
   aes(hierarchy = c(category, issue, detail), metrics = c(reply, solved),
       sunburst_alpha = solved)) +
-  geom_radsun(style = "semicircle", radius = "count", radar_radius = 1.65, radar_gap = .1,
+  geom_radsun(orientation = "inward", style = "semicircle", radius = "count",
+              radar_radius = 1.65, radar_gap = .1,
               sunburst_radii = c(1.75, 2.52, 3.2, 3.8),
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               blocks_colors = c("#19ADA1", "#EB8D38", "#96B865", "#778DE2", "#DB7097"),
@@ -38,9 +39,6 @@ for (i in seq_len(nrow(nodes))) {
   amount <- if (nodes$level[i] == 1) {
     sprintf("%.0f%%", 100 * nodes$global_proportion[i])
   } else as.character(nodes$count[i])
-  # Follow the arcs near the crown and align the ends with their spokes.
-  radial <- nodes$level[i] == 3 || nodes$label[i] %in% c("Delay", "Payment", "Invoice", "Profile")
-  labels[[paste0("angle", i)]] <- (90 * radial - nodes$midpoint[i] * 180 / pi + 90) %% 180 - 90
   name <- sub("Overseas", "Intl.", nodes$label[i])
   labels[[paste0("path", i)]] <- nodes$path[[i]]
   labels[[paste0("label", i)]] <- paste(name, amount, sep = "\n")

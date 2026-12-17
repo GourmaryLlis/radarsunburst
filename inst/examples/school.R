@@ -4,7 +4,7 @@ library(radarsunburst)
 # One row per task. The first ring allocates 180 degrees by task count.
 school <- ggplot(radar_school, aes(hierarchy = c(subject, topic, item),
                                   metrics = c(A, B))) +
-  geom_radsun(style = "semicircle", radar_radius = 1.65,
+  geom_radsun(orientation = "inward", style = "semicircle", radar_radius = 1.65,
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               metric_labels = c("Class A", "Class B")) +
   theme_radsun_paper(base_size = 12) +

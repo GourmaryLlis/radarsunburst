@@ -89,3 +89,21 @@ test_that("Plotly includes trained swatches and honours hidden guides", {
   w <- radar_sunburstly(p + ggplot2::guides(alpha = "none"))
   expect_false(any(vapply(w$x$data, function(t) identical(t$legendgroup, "category:alpha"), logical(1))))
 })
+
+test_that("gallery labels follow the chart shape on every ring", {
+  for (name in c("tickets", "enrichment", "school")) {
+    env <- new.env()
+    sys.source(system.file("examples", paste0(name, ".R"), package = "radarsunburst"), env)
+    b <- ggplot2::ggplot_build(env[[name]])
+    roles <- radsun_extract(b, "layers")
+    z <- do.call(rbind, b$data[roles$index[roles$role == "labels"]])
+    expect_equal(nrow(z), nrow(radsun_extract(b, "nodes")))
+    if (name == "enrichment") {
+      expect_true(all(z$angle == 0))
+    } else {
+      a <- z$angle * pi / 180
+      expect_equal(z$x * cos(a) + z$y * sin(a), rep(0, nrow(z)))
+      expect_true(all(z$y * cos(a) - z$x * sin(a) > 0))
+    }
+  }
+})

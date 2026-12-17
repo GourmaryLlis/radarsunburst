@@ -1,5 +1,6 @@
 # radarsunburst 0.7.1
 
+* Use inward labels on open gallery charts and horizontal labels on full circles.
 * Expand the default sector opacity range to 0.1 through 1. The diverging
   opacity scale uses 0.55 at the midpoint. The two gallery examples use
   their observed node ranges. Explicit stops and limits remain available.

@@ -68,7 +68,7 @@ use `install.packages("radarsunburst_0.7.1.tar.gz", repos = NULL, type = "source
 
 ```r
 library(radarsunburst)
-radar_sunburst(radar_tickets, "reply", hierarchy = "category")
+radar_sunburst(radar_tickets, "reply", hierarchy = "category", orientation = "horizontal")
 ```
 
 Each row contributes once. The numeric columns are 100 for a met target
@@ -82,7 +82,7 @@ base <- ggplot(radar_tickets, aes(
   sunburst_alpha = solved
 ))
 tickets <- base +
-  geom_radsun(style = "semicircle", radar_radius = 1.65,
+  geom_radsun(orientation = "inward", style = "semicircle", radar_radius = 1.65,
               radar_limits = c(0, 100), ticks = seq(0, 100, 25),
               metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
   order_root_manual(c("Delivery", "Account", "Other", "Returns", "Billing")) +
@@ -146,8 +146,8 @@ labels. See `?radar_enrichment` for the tested universe and
 
 | Paper | Night | Report |
 | :---: | :---: | :---: |
-| ![Fine dotted circles and open markers](docs/figures/paper.png) | ![Alternating reference bands, diamonds and radial labels](docs/figures/night.png) | ![Polygon grid, square markers and wide category ring](docs/figures/report.png) |
-| Fine guides, open markers | Alternating bands, radial labels | Wide roots, square markers |
+| ![Fine dotted circles and open markers](docs/figures/paper.png) | ![Alternating reference bands, diamonds and horizontal labels](docs/figures/night.png) | ![Polygon grid, square markers and wide category ring](docs/figures/report.png) |
+| Fine guides, open markers | Alternating bands, horizontal labels | Wide roots, square markers |
 
 ```r
 support_plot <- function(preset) {
@@ -155,7 +155,7 @@ support_plot <- function(preset) {
   dark <- preset == "night"
   ink <- if (dark) "white" else "#081829"
   p <- base +
-    geom_radsun(radar_radius = 1.5, radar_limits = c(0, 100),
+    geom_radsun(orientation = "horizontal", radar_radius = 1.5, radar_limits = c(0, 100),
                 label_colour = ink, metric_labels = c("Reply in 1 h", "Solved in 24 h")) +
     sunburst_alpha_gradient(name = "Solved (%)", breaks = c(10, 50, 95)) +
     guides(alpha = guide_legend(override.aes = list(fill = ink))) +
@@ -199,6 +199,7 @@ strictly between 0 and 360. Use just one of `fandegree` and the older
 | `"inward"` | Each bottom edge faces the centre, even on the lower half. |
 | `"horizontal"` | All labels stay upright on the page. |
 
+In this gallery, fans and semicircles face the centre. Full circles use horizontal labels.
 A manual angle for a specific path takes priority. Tick numbers stay upright.
 
 ## Add a visual variable or highlight one branch
@@ -206,7 +207,7 @@ A manual angle for a specific path takes priority. Tick numbers stay upright.
 ```r
 ggplot(radar_tickets, aes(hierarchy = c(category, issue), metrics = c(reply, solved),
     sunburst_alpha = solved, sunburst_fil = reply - solved, sunburst_col = reply)) +
-  geom_radsun(radar_limits = c(0, 100), label_colour = "black") +
+  geom_radsun(orientation = "horizontal", radar_limits = c(0, 100), label_colour = "black") +
   sunburst_fill_gradient2(low = "#71B6CC", mid = "white", high = "#EE9D65") +
   sunburst_color_gradient2(low = "navy", mid = "grey85", high = "brown", midpoint = 75) +
   sunburst_alpha_gradientn(c(.1, .55, 1)) + theme_radsun_paper()

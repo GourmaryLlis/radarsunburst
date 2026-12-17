@@ -6,7 +6,7 @@
   polygons. The legends show resolution percentages and absolute log2 fold changes. Each example
   trains its own scale, so compare opacity within a chart.
 - The [gradient tests](../tests/testthat/test-gradients.R) cover the default
-  endpoints, the diverging midpoint, manual overrides and within-branch variation. All 1,232
+  endpoints, the diverging midpoint, manual overrides and within-branch variation. All 1,240
   expectations passed. The cross-check verified 405 combinations.
 
 ## Guides and rotation
@@ -17,9 +17,9 @@
 - [Cross-check](../tools/cross-check.R) checks four mapped channels across
   405 combinations of styles, themes and gradient types. Legends for two
   aesthetics can share a key when ggplot2 merges identical guides.
-- [Compare the three orientations](figures/orientation.png) using
+- [Compare three rotations with inward labels](figures/orientation.png) using
   [the example script](../tools/orientation.R). The comparison fixes
-  the fan at 165 degrees, turns it 35 degrees and uses equal root shares.
+  the opening at 165 degrees and equal root shares. The rotations are -35, 0 and 35 degrees.
 - [Installed help search](figures/help-search.png) shows all 15 Rd topics
   and the vignette with R 4.4.3. The exact style and ordering depend on the
   help viewer. Run `?radarsunburst` to see the illustrated package page.
