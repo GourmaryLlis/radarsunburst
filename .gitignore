@@ -16,4 +16,5 @@ data/*.rda
 !data/radar_enrichment.rda
 !data/radar_tickets.rda
 /tests/testthat/Rplots.pdf
+/Rplots.pdf
 /PYTHON/

@@ -55,6 +55,16 @@
 #' * [scale_radar_manual()] replaces scores by root name.
 #'   [algorithm_radar_manual()] computes them from a function.
 #'   Use stat = NA to start empty or "echofalse" for pure sectors.
+#' * Use `inner_radius` to set the first ring boundary, with or without a
+#'   radar. Set `ylim` or individual `ymin` and `ymax` on each layer.
+#' * [geom_flower()] adds petals to selected rings. [flower_manual()]
+#'   changes their shape, paint and visibility by complete path.
+#'   [scale_flower_manual()] and [algorithm_flower_manual()] set their values.
+#' * [geom_polarbar()], [geom_polarstackbar()], [geom_polarlollipop()] and
+#'   [geom_polarboxplot()] draw inside the first ring or outside terminal
+#'   paths. Set `align_zero = FALSE` to follow shorter paths. Map `value`
+#'   and `stack` in the layer and inspect `radsun_extract(p, "overlays")`.
+#'   Run the six examples in `system.file("examples", "polar.R", package = "radarsunburst")`.
 #' * [radius_root_manual()] sets angles. [order_root_manual()] orders roots.
 #'   Use [radius_layer1_manual()] and [order_layer1_manual()] for children,
 #'   [radius_layer2_manual()] and [order_layer2_manual()] for grandchildren,

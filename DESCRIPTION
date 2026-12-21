@@ -9,8 +9,8 @@ Description: Compare numeric series along radar axes aligned to the angular
     branches end at different depths. A 'ggplot2' component and a standalone
     function support themes, static export and optional 'plotly' conversion.
 License: MIT + file LICENSE
-URL: https://github.com/diamondten8/radarsunburst
-BugReports: https://github.com/diamondten8/radarsunburst/issues
+URL: https://github.com/GourmaryLlis/radarsunburst
+BugReports: https://github.com/GourmaryLlis/radarsunburst/issues
 Encoding: UTF-8
 LazyData: true
 Depends: R (>= 4.1.0)

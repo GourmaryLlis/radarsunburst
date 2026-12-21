@@ -25,6 +25,7 @@
 #'   both edges. "full" keeps 360-degree reference circles visible even when
 #'   the data occupy only a semicircle or fan.
 #' @param radar_gap Non-negative space after the aligned radar boundary.
+#'   With an explicit `inner_radius`, the default gap is zero for all themes.
 #' @param metric_labels Optional display names in metrics order for the series
 #'   legend and hover. Legacy layout: axis labels.
 #' @param show_metric_labels Legacy only. Show axis names on a metric ring.
@@ -35,13 +36,22 @@
 #'   Defaults to a contrasting NPG pair.
 #'   Do not combine with group_colors in the root layout. Legacy layout:
 #'   one or more ring colours, default light grey.
-#' @param radar_radius Positive radius of the radar. Defaults to 1.
+#' @param inner_radius Optional first sunburst radius, also the space reserved
+#'   for inner layers. With an aligned radar this sets its radius to
+#'   `inner_radius - radar_gap`. An explicit, smaller `radar_radius` leaves
+#'   extra space. The legacy grouped layout leaves 0.08 outside the radar
+#'   by default unless a separate `metric_ring` is used. A hidden radar
+#'   (`stat = NA` or `stat = "echofalse"`) allows zero.
+#' @param radar_radius Positive radar radius. Defaults to 1 unless
+#'   `inner_radius` determines the size.
 #' @param metric_ring Legacy only. Two increasing radii outside the radar
 #'   for a separate axis-name ring. The root layout already has an axis ring.
 #' @param sunburst_radii Positive increasing boundaries, one more than the
-#'   number of levels. In the root layout start at radar_radius + radar_gap or zero for echofalse.
+#'   number of levels. Start at `inner_radius` if supplied. Otherwise the root
+#'   layout starts at `radar_radius + radar_gap` or zero for "echofalse".
 #'   The legacy layout starts outside the radar and optional metric ring.
-#'   Defaults to rings of width 0.55.
+#'   Zero is allowed for the first boundary with a hidden radar and
+#'   `inner_radius = 0`, or with "echofalse". The classic ring width is 0.55.
 #' @param label_size,metric_label_size Text sizes in millimetres for hierarchy and
 #'   legacy metric labels. Long labels are reduced to fit, then hidden below `min_label_size`.
 #' @param min_label_size Minimum readable label size in millimetres.
@@ -56,7 +66,7 @@
 #' @param line_width,point_size Radar line width and node size in millimetres.
 #' @param fill_alpha Radar polygon opacity, between zero and one.
 #' @param border_width Sector boundary width in millimetres.
-#' @param ticks Optional finite numeric radar ticks within `radar_limits`.
+#' @param ticks Optional finite numeric radar ticks within the radar limits.
 #'   Defaults to the lower limit and pretty interior ticks. The actual lower
 #'   bound is labelled at the centre, not an implicit zero. Automatic ticks too
 #'   close together are omitted to keep the centre readable; explicit ticks are
@@ -70,6 +80,8 @@
 #'   border values use the most frequent label, first observed in a tie.
 #'   Missing values are omitted, all-missing nodes use scale na.value.
 #'   See [sunburst_fill_gradient()] for continuous scales.
+#'   Map polar_value and polar_stack for [geom_flower()] or [geom_polarbar()]
+#'   and related layers. A local layer mapping takes precedence.
 #'   Use bare column names or strings, individually or inside c(). An external
 #'   character vector can also be supplied. A local mapping overrides the
 #'   corresponding plot mapping. Do not duplicate a local mapping as an argument.
@@ -95,6 +107,8 @@
 #'
 #' @returns An addable `radsun_layer` specification. Adding it to a ggplot
 #'   returns a standard ggplot object with a `radar_sunburst_summary` attribute.
+#'   When `inner_radius` is set or polar layers are added, [radsun_extract()]
+#'   also reports the effective `inner_radius` and `sunburst_radii`.
 #'   Both direct `plotly::ggplotly(p, tooltip = "text")` conversion and
 #'   [radar_sunburstly()] are supported. No file or graphics device is opened.
 #' @export
@@ -103,7 +117,7 @@
 #'                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
 #' ggplot2::ggplot(scores, ggplot2::aes(metrics = c(A, B),
 #'     hierarchy = subject, stat = "median")) +
-#'   geom_radsun(radar_limits = c(0, 100)) + theme_radar_sunburst()
+#'   geom_radsun(inner_radius = 1.4, ylim = c(0, 100)) + theme_radar_sunburst()
 #' d <- data.frame(g = c("A", "A", "B"), category = c("X", "Y", "X"),
 #'                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 #' p <- ggplot2::ggplot(d) +
@@ -135,7 +149,8 @@ geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy 
                         label_hjust = 0.5, label_vjust = 0.5,
                         margin = "all", border_colour = "white",
                         percent = NULL, root_colors = NULL, polar_grid = "auto",
-                        orientation = "auto", rotation = 0, fandegree = NULL) {
+                        orientation = "auto", rotation = 0, fandegree = NULL,
+                        inner_radius = NULL, ylim = NULL, ymin = NULL, ymax = NULL) {
   if (!missing(fan_angle) && !is.null(fandegree)) stop("Use only one of fandegree and fan_angle.")
   # Preserve geom_radsun(d, metrics, group, hierarchy) from version 0.1.
   if (is.data.frame(mapping) && is.null(data)) {
@@ -171,7 +186,8 @@ ggplot_add.radsun_layer <- function(object, plot, object_name = NULL, ...) {
   params$channels <- params$channel_names <- list()
   params <- resolve_radsun_mapping(params, plot$mapping)
   # Consume only our mappings, leaving other layers free to inherit x/y.
-  special <- intersect(names(plot$mapping), c("metrics", "hierarchy", "stat", unlist(channel_keys)))
+  special <- intersect(names(plot$mapping), c("metrics", "hierarchy", "stat", unlist(channel_keys),
+                                               polar_keys))
   if (length(special)) {
     plot$mapping <- plot$mapping[setdiff(names(plot$mapping), special)]
   }

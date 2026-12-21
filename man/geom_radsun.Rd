@@ -52,7 +52,11 @@ geom_radsun(
   polar_grid = "auto",
   orientation = "auto",
   rotation = 0,
-  fandegree = NULL
+  fandegree = NULL,
+  inner_radius = NULL,
+  ylim = NULL,
+  ymin = NULL,
+  ymax = NULL
 )
 }
 \arguments{
@@ -63,6 +67,8 @@ prefix. Numeric values use the mean per complete path. Discrete fill and
 border values use the most frequent label, first observed in a tie.
 Missing values are omitted, all-missing nodes use scale na.value.
 See \code{\link[=sunburst_fill_gradient]{sunburst_fill_gradient()}} for continuous scales.
+Map polar_value and polar_stack for \code{\link[=geom_flower]{geom_flower()}} or \code{\link[=geom_polarbar]{geom_polarbar()}}
+and related layers. A local layer mapping takes precedence.
 Use bare column names or strings, individually or inside c(). An external
 character vector can also be supplied. A local mapping overrides the
 corresponding plot mapping. Do not duplicate a local mapping as an argument.}
@@ -114,15 +120,18 @@ Defaults to a contrasting NPG pair.
 Do not combine with group_colors in the root layout. Legacy layout:
 one or more ring colours, default light grey.}
 
-\item{radar_radius}{Positive radius of the radar. Defaults to 1.}
+\item{radar_radius}{Positive radar radius. Defaults to 1 unless
+\code{inner_radius} determines the size.}
 
 \item{metric_ring}{Legacy only. Two increasing radii outside the radar
 for a separate axis-name ring. The root layout already has an axis ring.}
 
 \item{sunburst_radii}{Positive increasing boundaries, one more than the
-number of levels. In the root layout start at radar_radius + radar_gap or zero for echofalse.
+number of levels. Start at \code{inner_radius} if supplied. Otherwise the root
+layout starts at \code{radar_radius + radar_gap} or zero for "echofalse".
 The legacy layout starts outside the radar and optional metric ring.
-Defaults to rings of width 0.55.}
+Zero is allowed for the first boundary with a hidden radar and
+\code{inner_radius = 0}, or with "echofalse". The classic ring width is 0.55.}
 
 \item{label_size, metric_label_size}{Text sizes in millimetres for hierarchy and
 legacy metric labels. Long labels are reduced to fit, then hidden below \code{min_label_size}.}
@@ -146,7 +155,7 @@ not these geometry labels. Fonts must exist on the rendering machine.}
 
 \item{border_width}{Sector boundary width in millimetres.}
 
-\item{ticks}{Optional finite numeric radar ticks within \code{radar_limits}.
+\item{ticks}{Optional finite numeric radar ticks within the radar limits.
 Defaults to the lower limit and pretty interior ticks. The actual lower
 bound is labelled at the centre, not an implicit zero. Automatic ticks too
 close together are omitted to keep the centre readable; explicit ticks are
@@ -158,7 +167,8 @@ retained.}
 \item{stat}{An optional statistic as in \code{\link[=radar_sunburst_data]{radar_sunburst_data()}}. Defaults
 to the mapped statistic or "mean".}
 
-\item{radar_gap}{Non-negative space after the aligned radar boundary.}
+\item{radar_gap}{Non-negative space after the aligned radar boundary.
+With an explicit \code{inner_radius}, the default gap is zero for all themes.}
 
 \item{label_format}{"name" for names only, "none" for names and counts,
 "root", "parent" or "global" to add a count percentage. Defaults to
@@ -187,10 +197,24 @@ rotate counterclockwise. A turn of 360 degrees restores the same layout.}
 
 \item{fandegree}{Opening of a fan in degrees, strictly between 0 and 360.
 The default is 120. Other styles have fixed spans.}
+
+\item{inner_radius}{Optional first sunburst radius, also the space reserved
+for inner layers. With an aligned radar this sets its radius to
+\code{inner_radius - radar_gap}. An explicit, smaller \code{radar_radius} leaves
+extra space. The legacy grouped layout leaves 0.08 outside the radar
+by default unless a separate \code{metric_ring} is used. A hidden radar
+(\code{stat = NA} or \code{stat = "echofalse"}) allows zero.}
+
+\item{ylim, ymin, ymax}{Set the radar scale in data units. Supply \code{ylim} as
+an alternative to \code{radar_limits}, or specify \code{ymin} and/or \code{ymax} to
+replace individual automatic bounds. Use only one of these forms.
+Additional polar layers have their own limits.}
 }
 \value{
 An addable \code{radsun_layer} specification. Adding it to a ggplot
 returns a standard ggplot object with a \code{radar_sunburst_summary} attribute.
+When \code{inner_radius} is set or polar layers are added, \code{\link[=radsun_extract]{radsun_extract()}}
+also reports the effective \code{inner_radius} and \code{sunburst_radii}.
 Both direct \code{plotly::ggplotly(p, tooltip = "text")} conversion and
 \code{\link[=radar_sunburstly]{radar_sunburstly()}} are supported. No file or graphics device is opened.
 }
@@ -221,7 +245,7 @@ scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
 ggplot2::ggplot(scores, ggplot2::aes(metrics = c(A, B),
     hierarchy = subject, stat = "median")) +
-  geom_radsun(radar_limits = c(0, 100)) + theme_radar_sunburst()
+  geom_radsun(inner_radius = 1.4, ylim = c(0, 100)) + theme_radar_sunburst()
 d <- data.frame(g = c("A", "A", "B"), category = c("X", "Y", "X"),
                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 p <- ggplot2::ggplot(d) +

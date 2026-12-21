@@ -5,7 +5,12 @@
 #'   widths and midpoint angles to the node table (including any raw
 #'   sunburst_fill, sunburst_colour and sunburst_alpha node summaries), "points" gives unscaled
 #'   scores and Cartesian coordinates (with rendered colour for built plots),
-#'   and "layers" gives the role and actual index of every generated layer.
+#'   "layers" gives the role and actual index of every generated layer.
+#'   "overlays" gives one row per displayed petal, bar segment, lollipop
+#'   or box, including its layer, path, position, value, stack, limits,
+#'   baseline radius, start and end angles, radii r0 and r1, and styles.
+#'   Box rows report quartiles, whiskers and outliers in data units,
+#'   with the median as value and hinge radii as r0 and r1.
 #'   Roles may repeat, for example when some blocks have fixed fills.
 #' @returns A chart summary or a data frame. Angles are in radians clockwise
 #'   from twelve o'clock unless the column explicitly indicates degrees.
@@ -18,13 +23,14 @@
 #' roles <- radsun_extract(b, "layers")
 #' b$data[[roles$index[roles$role == "points"]]]
 #' @export
-radsun_extract <- function(x, what = c("summary", "nodes", "points", "layers")) {
+radsun_extract <- function(x, what = c("summary", "nodes", "points", "layers", "overlays")) {
   what <- match.arg(what)
   built <- inherits(x, "ggplot_built") || inherits(x, "ggplot2::ggplot_built")
   p <- if (built) x$plot else x
   s <- attr(p, "radar_sunburst_summary")
   if (is.null(s)) stop("Expected a radar-sunburst plot or its ggplot_build() result.", call. = FALSE)
   if (what == "summary") return(s)
+  if (what == "overlays") return(if (is.null(s$overlays)) data.frame() else s$overlays)
   if (what == "nodes") {
     nodes <- s$nodes
     nodes$degrees <- (nodes$end - nodes$start) * 180 / pi
@@ -49,7 +55,10 @@ ggplot_add.radsun_rule <- function(object, plot, object_name = NULL, ...) {
   if (is.null(params)) stop("Add geom_radsun() before this modifier.", call. = FALSE)
   summary <- radsun_extract(plot)
   type <- object$type
-  if (type == "radar") {
+  if (type %in% c("overlay", "overlay_manual")) {
+    params$rules$overlays <- update_overlays(params$rules$overlays, object, summary$nodes)
+    return(refresh_radsun(plot, params, summary))
+  } else if (type == "radar") {
     if (summary$stat == "echofalse") return(plot)
     params$rules$radar <- object$value
   } else if (type == "nodes") {

@@ -1,6 +1,6 @@
 # radarsunburst
 
-[![R package checks](https://github.com/diamondten8/radarsunburst/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/diamondten8/radarsunburst/actions/workflows/R-CMD-check.yaml)
+[![R package checks](https://github.com/GourmaryLlis/radarsunburst/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/GourmaryLlis/radarsunburst/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22665D.svg)](LICENSE)
 
 **Compare several groups on the same categories and see what makes up each category.**
@@ -58,7 +58,8 @@ comparisons because polygon area also depends on the order and spacing of axes.
 ```r
 # Development version from GitHub
 install.packages("remotes")  # once, if needed
-remotes::install_github("diamondten8/radarsunburst", build_vignettes = TRUE)
+remotes::install_github("GourmaryLlis/radarsunburst", ref = "codex/polar-geoms",
+                        build_vignettes = TRUE)
 ```
 
 Building the vignette needs knitr, rmarkdown and Pandoc. For a local source archive
@@ -105,6 +106,47 @@ table. In a fresh R session, run `example("radarsunburst")` for both examples.
   for this layout. A circle needs three roots and an open profile needs two.
 - **stat** changes the summary. Try `"median"`, `"sd"`, `"p90"` or a function.
   Use `NA` to reserve the centre for manual values, or `"echofalse"` for a pure sunburst.
+
+## Petals, bars, lollipops and boxes
+
+![Six views of a simulated monitoring dataset, showing different inner and outer layers](docs/figures/polar.png)
+
+[Run the six examples](inst/examples/polar.R). Each row is a monitoring
+visit. South and Hill have no station breakdown. Their outer bars and
+lollipops start at the region rim. Their stacks and boxes use the same
+reference circle as the stations. The score scale runs from 0 to 100.
+
+The same layers work with the ticket table. Here the petals show the share
+answered within an hour and the outer bars show the share solved in a day.
+
+```r
+library(ggplot2)
+library(radarsunburst)
+p <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail))) +
+  geom_radsun(stat = "echofalse", inner_radius = 1.6) +
+  theme_radsun_classic()
+q <- p +
+  geom_flower(aes(value = reply), ylim = c(0, 100), curvature = .9) +
+  flower_manual(path1 = "Delivery", bend1 = .75, path2 = "Other", tip2 = .6) +
+  geom_polarbar(aes(value = solved), ymin = 0, ymax = 100, align_zero = FALSE)
+q
+radsun_extract(q, "overlays")[, c("geom", "path", "value", "baseline", "r1")]
+```
+
+- `inner_radius` sets the first boundary even with a hidden radar. A visible
+  radar fills that space by default. Each layer has its own value limits.
+- Select flower rings with `levels = c(1, 2)` or `"all"`. Use `origin = "rim"`
+  for outside petals. Set `allow_overlap = TRUE` to let them cover sectors.
+  Use `show = FALSE` then `flower_manual(path = "Delivery", show = TRUE)`
+  to draw a single petal. See `?flower_manual` for shape, colour and statistics.
+- All four polar geoms have independent switches for `inner_in` (towards
+  the centre), `inner_out` (from the centre) and `outer_out` (outside,
+  on by default). Set `outer_out = FALSE` for inner marks alone.
+- Add `geom_polarstackbar(aes(stack = solved))` to count tickets by outcome,
+  `geom_polarlollipop(aes(value = reply))` to show a mean, or
+  `geom_polarboxplot(aes(value = solved))` to summarise raw observations.
+  For stacks, mapping a numeric value changes the default from count to sum.
+  See `?geom_polarbar` for positioning and `?polarbar_manual` for overrides.
 
 ## Which pathways contribute to enriched gene sets?
 

@@ -4,7 +4,7 @@
 \alias{radsun_extract}
 \title{Extract named results without guessing ggplot layer positions}
 \usage{
-radsun_extract(x, what = c("summary", "nodes", "points", "layers"))
+radsun_extract(x, what = c("summary", "nodes", "points", "layers", "overlays"))
 }
 \arguments{
 \item{x}{A radar-sunburst ggplot or its ggplot2::ggplot_build() result.}
@@ -13,7 +13,12 @@ radsun_extract(x, what = c("summary", "nodes", "points", "layers"))
 widths and midpoint angles to the node table (including any raw
 sunburst_fill, sunburst_colour and sunburst_alpha node summaries), "points" gives unscaled
 scores and Cartesian coordinates (with rendered colour for built plots),
-and "layers" gives the role and actual index of every generated layer.
+"layers" gives the role and actual index of every generated layer.
+"overlays" gives one row per displayed petal, bar segment, lollipop
+or box, including its layer, path, position, value, stack, limits,
+baseline radius, start and end angles, radii r0 and r1, and styles.
+Box rows report quartiles, whiskers and outliers in data units,
+with the median as value and hinge radii as r0 and r1.
 Roles may repeat, for example when some blocks have fixed fills.}
 }
 \value{

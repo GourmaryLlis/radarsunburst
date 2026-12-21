@@ -18,7 +18,10 @@ radar_sunburst_data(
   style = "circle",
   fan_angle = 120,
   fandegree = NULL,
-  rotation = 0
+  rotation = 0,
+  ylim = NULL,
+  ymin = NULL,
+  ymax = NULL
 )
 }
 \arguments{
@@ -55,8 +58,10 @@ once. Terminated records always reserve the first, unpainted child interval.}
 last (input order), n, n_distinct, var, sd, se, cv (sd / absolute mean),
 mad, iqr, range (max minus min), rms, trimmed_mean (10 percent per tail),
 geometric_mean, harmonic_mean, q1, q3, p0 to p100, or a function returning
-one finite number per vector. NA reserves the centre. "echofalse" draws
-sectors from radius zero. Explicit groups support only "mean".}
+one finite number per vector. NA reserves the centre. "echofalse" hides
+the radar and defaults to sectors starting at radius zero. Use
+\code{inner_radius} in \code{\link[=geom_radsun]{geom_radsun()}} to reserve a different radius.
+Explicit groups support only "mean".}
 
 \item{radius}{Root angular shares, "count" by record or "uniform" by root.}
 
@@ -71,6 +76,11 @@ The default is 120. Other styles have fixed spans.}
 
 \item{rotation}{Clockwise degrees from the default position. Negative values
 rotate counterclockwise. A turn of 360 degrees restores the same layout.}
+
+\item{ylim, ymin, ymax}{Set the radar scale in data units. Supply \code{ylim} as
+an alternative to \code{radar_limits}, or specify \code{ymin} and/or \code{ymax} to
+replace individual automatic bounds. Use only one of these forms.
+Additional polar layers have their own limits.}
 }
 \value{
 A list of class \code{radar_sunburst_data} with \code{radar} (a series-by-root or legacy group-by-metric

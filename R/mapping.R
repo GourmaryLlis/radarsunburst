@@ -24,10 +24,14 @@ mapped_columns <- function(value, fields) {
 resolve_radsun_mapping <- function(params, parent) {
   keys <- c("stat", "hierarchy", "metrics")
   local <- params$mapping
-  special <- c(keys, unlist(channel_keys))
-  unknown <- setdiff(grep("^sunburst_", names(parent), value = TRUE), special)
-  if (length(unknown)) stop("Unsupported sunburst mapping: ", paste(unknown, collapse = ", "),
+  special <- c(keys, unlist(channel_keys), polar_keys)
+  unknown <- setdiff(grep("^(sunburst|polar)_", names(parent), value = TRUE), special)
+  if (length(unknown)) stop("Unsupported component mapping: ", paste(unknown, collapse = ", "),
                             ". See ?geom_radsun.", call. = FALSE)
+  params$polar_mapping <- list()
+  for (key in polar_keys) {
+    params$polar_mapping[[key]] <- if (key %in% names(local)) local[[key]] else parent[[key]]
+  }
   for (key in names(channel_keys)) {
     aliases <- channel_keys[[key]]
     values <- local[names(local) %in% aliases]
@@ -94,6 +98,8 @@ resolve_radsun_mapping <- function(params, parent) {
   }
   params
 }
+
+polar_keys <- c("polar_value", "polar_stack")
 
 channel_keys <- list(sunburst_fill = c("sunburst_fill", "sunburst_fil"),
                      sunburst_colour = c("sunburst_color", "sunburst_colour", "sunburst_col"),

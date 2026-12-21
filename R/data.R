@@ -15,8 +15,10 @@
 #'   last (input order), n, n_distinct, var, sd, se, cv (sd / absolute mean),
 #'   mad, iqr, range (max minus min), rms, trimmed_mean (10 percent per tail),
 #'   geometric_mean, harmonic_mean, q1, q3, p0 to p100, or a function returning
-#'   one finite number per vector. NA reserves the centre. "echofalse" draws
-#'   sectors from radius zero. Explicit groups support only "mean".
+#'   one finite number per vector. NA reserves the centre. "echofalse" hides
+#'   the radar and defaults to sectors starting at radius zero. Use
+#'   `inner_radius` in [geom_radsun()] to reserve a different radius.
+#'   Explicit groups support only "mean".
 #' @param radius Root angular shares, "count" by record or "uniform" by root.
 #' @param style "circle", "semicircle" or "fan". Open styles omit polygon fills
 #'   and the closing segment.
@@ -34,6 +36,10 @@
 #'   By default the corresponding range
 #'   is expanded by 5 percent of its span at both ends. A constant value is
 #'   expanded by `max(1, abs(value) * 0.05)` at each end.
+#' @param ylim,ymin,ymax Set the radar scale in data units. Supply `ylim` as
+#'   an alternative to `radar_limits`, or specify `ymin` and/or `ymax` to
+#'   replace individual automatic bounds. Use only one of these forms.
+#'   Additional polar layers have their own limits.
 #' @param group_order,root_order Optional character vectors containing each
 #'   observed series (legacy group) or root exactly once. Series follow metrics order.
 #'   Roots and legacy groups follow first appearance in `data`.
@@ -68,15 +74,18 @@ radar_sunburst_data <- function(data, metrics = NULL, group = NULL, hierarchy,
                                 radar_limits = NULL, group_order = NULL,
                                 root_order = NULL, branch_order = list(),
                                 stat = "mean", radius = "count", style = "circle",
-                                fan_angle = 120, fandegree = NULL, rotation = 0) {
+                                fan_angle = 120, fandegree = NULL, rotation = 0,
+                                ylim = NULL, ymin = NULL, ymax = NULL) {
   if (!missing(fan_angle) && !is.null(fandegree)) stop("Use only one of fandegree and fan_angle.")
   compute_summary(data, metrics, group, hierarchy, radar_limits, group_order,
-                  root_order, branch_order, stat, radius, style, fan_angle, fandegree, rotation, list())
+                  root_order, branch_order, stat, radius, style, fan_angle, fandegree, rotation,
+                  rules = list(), ylim = ylim, ymin = ymin, ymax = ymax)
 }
 
 compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group_order,
                             root_order, branch_order, stat, radius, style, fan_angle,
-                            fandegree, rotation, rules, channels = list()) {
+                            fandegree, rotation, rules, channels = list(),
+                            ylim = NULL, ymin = NULL, ymax = NULL) {
   radius <- choice(radius, c("count", "uniform"), "radius")
   style <- choice(style, c("circle", "semicircle", "fan"), "style")
   positive_scalar(fan_angle, "fan_angle")
@@ -153,7 +162,6 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
   if (method$empty) {
     radar <- matrix(numeric(), 0L, length(root_order), dimnames = list(NULL, root_order))
     input_range <- numeric()
-    if (is.null(radar_limits)) radar_limits <- c(0, 1)
   } else if (aligned) {
     if (length(root_order) < 3L && style == "circle") {
       stop("Root axes need at least 3 distinct observed root categories.", call. = FALSE)
@@ -173,27 +181,25 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
     dimnames(radar) <- list(group_order, metrics)
     input_range <- range(unlist(data[metrics], use.names = FALSE))
   }
-  if (is.null(radar_limits)) {
-    span <- input_range[2L] - input_range[1L]
-    padding <- if (span == 0) max(1, abs(input_range[1L]) * 0.05) else span * 0.05
-    radar_limits <- input_range + c(-padding, padding)
+  bounds <- !is.null(ymin) || !is.null(ymax)
+  if (!is.null(radar_limits) && (!is.null(ylim) || bounds)) {
+    stop("Use only one of `radar_limits`, `ylim` or individual `ymin` and `ymax`.",
+         call. = FALSE)
   }
-  if (!is.numeric(radar_limits) || !is.null(dim(radar_limits)) || length(radar_limits) != 2L ||
-      any(!is.finite(radar_limits)) || radar_limits[1L] >= radar_limits[2L] ||
-      !is.finite(diff(radar_limits))) {
-    stop("`radar_limits` must be two finite, increasing numbers with a finite span; ",
-         "provide an explicit range if the automatic range overflows.", call. = FALSE)
-  }
+  field <- if (!is.null(ylim)) "ylim" else if (bounds) "ymin/ymax" else "radar_limits"
+  if (is.null(ylim)) ylim <- radar_limits
+  # Report offending metrics and roots or row numbers below.
+  radar_limits <- radial_limits(input_range, ylim, ymin, ymax, field = field, check_values = FALSE)
   if (any(input_range < radar_limits[1L] | input_range > radar_limits[2L])) {
     if (aligned) {
       index <- which(radar < radar_limits[1L] | radar > radar_limits[2L], arr.ind = TRUE)[1L, ]
       stop("Statistic for metric `", group_order[index[1L]], "`, root `",
-           root_order[index[2L]], "` is outside `radar_limits`.", call. = FALSE)
+           root_order[index[2L]], "` is outside `", field, "`.", call. = FALSE)
     }
     for (metric in metrics) {
       bad <- which(data[[metric]] < radar_limits[1L] | data[[metric]] > radar_limits[2L])
       if (length(bad)) {
-        stop("Metric `", metric, "` is outside `radar_limits` at rows: ",
+        stop("Metric `", metric, "` is outside `", field, "` at rows: ",
              paste(utils::head(bad, 8L), collapse = ", "), ".", call. = FALSE)
       }
     }
@@ -217,6 +223,47 @@ compute_summary <- function(data, metrics, group, hierarchy, radar_limits, group
                  angles = stats::setNames(angles, colnames(radar)),
                  metrics = metrics, hierarchy = hierarchy, group_order = group_order,
                  root_order = root_order, n = nrow(data)), class = "radar_sunburst_data")
+}
+
+# Radar defaults include padding. Polar layers anchor their automatic range
+# at zero. An explicit bound always takes precedence over that default.
+radial_limits <- function(values, ylim = NULL, ymin = NULL, ymax = NULL,
+                          include_zero = FALSE, field = "ylim", check_values = TRUE) {
+  if (!is.null(ylim) && (!is.null(ymin) || !is.null(ymax))) {
+    stop("Use `ylim` or individual `ymin` and `ymax`, not both.", call. = FALSE)
+  }
+  if (!is.null(ymin) && !is_number(ymin)) stop("`ymin` must be one finite number.", call. = FALSE)
+  if (!is.null(ymax) && !is_number(ymax)) stop("`ymax` must be one finite number.", call. = FALSE)
+  if (any(!is.finite(values))) stop("Radial values must be finite.", call. = FALSE)
+  if (is.null(ylim)) {
+    if (!is.null(ymin) || !is.null(ymax)) field <- "ymin/ymax"
+    if (!length(values)) {
+      ylim <- c(if (is.null(ymax)) 0 else min(0, ymax - 1),
+                if (is.null(ymin)) 1 else max(1, ymin + 1))
+    } else if (include_zero) {
+      ylim <- range(0, values)
+      if (ylim[1L] == ylim[2L]) ylim[2L] <- 1
+      if (is.null(ymax) && !is.null(ymin) && ymin == ylim[2L]) ylim[2L] <- ymin + 1
+      if (is.null(ymin) && !is.null(ymax) && ymax == ylim[1L]) ylim[1L] <- ymax - 1
+    } else {
+      limits <- as.numeric(range(values))
+      span <- diff(limits)
+      padding <- if (span == 0) max(1, abs(limits[1L]) * 0.05) else span * 0.05
+      ylim <- limits + c(-padding, padding)
+    }
+    if (!is.null(ymin)) ylim[1L] <- ymin
+    if (!is.null(ymax)) ylim[2L] <- ymax
+  }
+  if (!is.numeric(ylim) || !is.null(dim(ylim)) || length(ylim) != 2L ||
+      any(!is.finite(ylim)) || ylim[1L] >= ylim[2L] || !is.finite(diff(as.numeric(ylim)))) {
+    stop("`", field, "` must be two finite, increasing numbers with a finite span. ",
+         "Provide an explicit range if the automatic range overflows.", call. = FALSE)
+  }
+  if (check_values && any(values < ylim[1L] | values > ylim[2L])) {
+    stop("A plotted value is outside `", field, "`. Choose limits containing all values.",
+         call. = FALSE)
+  }
+  as.numeric(ylim)
 }
 
 check_columns <- function(x, name, minimum, maximum = Inf) {

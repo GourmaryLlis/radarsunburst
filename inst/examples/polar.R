@@ -1,0 +1,50 @@
+# Six views of the same simulated monitoring visits. A missing station
+# means the visit was recorded only at the region level.
+library(ggplot2)
+library(radarsunburst)
+
+visits <- data.frame(
+  region = rep(c("North", "East", "South", "West", "Bay", "Hill"), each = 30),
+  station = rep(c("N1", "N2", "N3", "E1", "E2", "E2", NA, NA, NA,
+                  "W1", "W2", "W3", "B1", "B1", "B2", NA, NA, NA), each = 10)
+)
+i <- seq_len(nrow(visits))
+visits$shift <- ifelse(i %% 7 < (i %/% 10) %% 5 + 1, "Late", "Early")
+visits$score <- rep(c(68, 51, 79, 45, 59, 35), each = 30) +
+  ((i * 13) %% 29 - 14) + rep(c(-8, 0, 7), each = 10)
+visits$score[c(12, 72, 143)] <- c(97, 30, 96)
+
+regions <- ggplot(visits, aes(hierarchy = c(region, station))) +
+  geom_radsun(stat = "echofalse", inner_radius = 1.6,
+              sunburst_radii = c(1.6, 2.12, 2.55), label_size = 3.2,
+              blocks_colors = c("#24557C", "#1B9088", "#D97A46",
+                                "#805E92", "#B44968", "#47795B")) +
+  sunburst_text_manual(path1 = "East", angle1 = -60, path2 = "South", angle2 = 60,
+                       path3 = "Hill", angle3 = 60, path4 = "Bay", angle4 = -60) +
+  theme_radsun_classic() + theme(legend.position = "none")
+
+petals <- regions +
+  geom_flower(aes(value = score), stat = "median", ylim = c(0, 100),
+              curvature = .96, width = 1, bend = .68) +
+  flower_manual(path1 = "East", tip1 = .68, path2 = "West", bend2 = .42) +
+  geom_flower(aes(value = score), levels = 2, origin = "rim",
+              height = .68, width = 1, curvature = 1, ylim = c(0, 100))
+
+inward <- regions +
+  geom_polarbar(aes(value = score), inner_in = TRUE, outer_out = FALSE,
+                ylim = c(0, 100), width = .86)
+outward <- regions +
+  geom_polarbar(aes(value = score), inner_out = TRUE, outer_out = FALSE,
+                ylim = c(0, 100), width = .86) +
+  geom_polarbar(aes(value = score), height = .75, ylim = c(0, 100),
+                align_zero = FALSE)
+stacks <- regions +
+  geom_polarstackbar(aes(stack = shift), stack_fills = c(Early = "#91BEC8", Late = "#24405A"),
+                     height = 1.1, alpha = 1, align_zero = TRUE)
+stems <- regions +
+  geom_polarlollipop(aes(value = score), stat = "p90", ylim = c(0, 100),
+                     size = 2.6, height = .85, align_zero = FALSE)
+boxes <- regions +
+  geom_polarboxplot(aes(value = score), width = .56, height = 1.6,
+                    linewidth = .38, ylim = c(0, 100), alpha = .9)
+petals

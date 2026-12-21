@@ -29,7 +29,8 @@ Missing or blank values below the root terminate a branch. Levels cannot be
 skipped. Use character, factor, logical or numeric identifiers.}
 
 \item{...}{Additional arguments passed to \code{\link[=geom_radsun]{geom_radsun()}}, including
-stat, radius, style, radar_limits, colours and label controls.}
+stat, radius, style, inner_radius, radar_limits, ylim, ymin, ymax,
+colours and label controls.}
 
 \item{theme}{A ggplot2 theme. Defaults to \code{\link[=theme_radar_sunburst]{theme_radar_sunburst()}}. Standard
 themes can also be added afterwards with \code{+}.}
@@ -50,7 +51,8 @@ evenly spaced layout. This wrapper adds a default theme.
 \examples{
 scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
-radar_sunburst(scores, c("A", "B"), hierarchy = "subject", stat = "max")
+radar_sunburst(scores, c("A", "B"), hierarchy = "subject", stat = "max",
+               inner_radius = 1.4, ymin = 0, ymax = 100)
 d <- data.frame(group = c("A", "A", "B"), category = c("X", "Y", "X"),
                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 p <- radar_sunburst(d, c("a", "b", "c"), "group", "category")

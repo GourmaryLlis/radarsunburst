@@ -1,0 +1,102 @@
+overlay_tooltip <- function(mark) {
+  path <- html_escape(paste(mark$path[[1L]], collapse = " / "))
+  title <- paste0(mark$geom, ": ", path, "<br>Position: ", mark$position)
+  if (mark$geom == "polarboxplot") {
+    return(paste0(title, "<br>Median: ", format_number(mark$middle),
+                  "<br>Q1: ", format_number(mark$lower), "<br>Q3: ", format_number(mark$upper),
+                  "<br>Whiskers: ", format_number(mark$whisker_min), " to ",
+                  format_number(mark$whisker_max)))
+  }
+  if (!is.na(mark$stack)) title <- paste0(title, "<br>Stack: ", html_escape(mark$stack))
+  paste0(title, "<br>Value: ", format_number(mark$value))
+}
+
+# Interpolate angle and radius separately. The Bezier control points are
+# inside the sector, so the two sides stay inside it even on very wide arcs.
+petal_vertices <- function(m) {
+  t <- seq(0, 1, length.out = 65L)
+  side <- 3 * t * (1 - t)
+  fraction <- .5 + (m$tip - .5) * t^3
+  delta <- .5 * m$curvature * side
+  theta <- m$start + (m$end - m$start) * c(fraction - delta, rev(fraction + delta))
+  r <- m$r0 + (m$r1 - m$r0) * (t^3 + side * m$bend)
+  r <- c(r, rev(r))
+  data.frame(x = r * sin(theta), y = r * cos(theta))
+}
+
+overlay_arc <- function(a, b, r) {
+  theta <- seq(a, b, length.out = max(12L, ceiling((b - a) * 60)))
+  data.frame(x = r * sin(theta), y = r * cos(theta))
+}
+
+# Construct grouped polygons, paths and dots separately so fixed aesthetics
+# do not consume the scales for either the radar or the sunburst.
+overlay_vertices <- function(m, index) {
+  tooltip <- overlay_tooltip(m)
+  angle <- (m$start + m$end) / 2
+  vertex <- function(xy, part, suffix = 1L) {
+    xy$id <- paste(index, suffix)
+    xy$tooltip <- tooltip
+    xy$part <- part
+    for (field in c("fill", "color", "linewidth", "linetype", "alpha", "size")) {
+      xy[[field]] <- m[[field]]
+    }
+    xy
+  }
+  shaft <- function(r) vertex(data.frame(x = sin(angle) * r, y = cos(angle) * r), "line")
+  dots <- function(r) vertex(data.frame(x = sin(angle) * r, y = cos(angle) * r), "dot")
+  if (m$geom == "flower") return(vertex(petal_vertices(m), "face"))
+  if (m$geom == "polarlollipop") return(rbind(shaft(c(m$r0, m$r1)), dots(m$r1)))
+  body <- vertex(annular_sector(m$start, m$end, m$r0, m$r1), "face")
+  if (m$geom != "polarboxplot") return(body)
+  w <- overlay_radius(m, c(m$whisker_min, m$whisker_max))
+  half <- (m$end - m$start) / 4
+  cap <- function(i) vertex(overlay_arc(angle - half, angle + half, w[i]), "line", i + 2L)
+  median <- vertex(overlay_arc(m$start, m$end, overlay_radius(m, m$middle)), "line", 5L)
+  low <- shaft(c(w[1L], m$r0))
+  high <- shaft(c(m$r1, w[2L]))
+  high$id <- paste(index, 2L)
+  parts <- rbind(body, low, high, cap(1L), cap(2L), median)
+  outliers <- m$outliers[[1L]]
+  if (length(outliers)) {
+    points <- dots(overlay_radius(m, outliers))
+    points$tooltip <- paste0(tooltip, "<br>Outlier: ", format_number(outliers))
+    parts <- rbind(parts, points)
+  }
+  parts
+}
+
+# ggplot2 applies polygon alpha to the fill alone, while ggplotly also
+# applies it to the outline. Encode it once in the colours for both.
+overlay_colour <- function(colour, alpha) {
+  rgba <- grDevices::col2rgb(colour, alpha = TRUE)
+  grDevices::rgb(rgba[1L, ], rgba[2L, ], rgba[3L, ], round(rgba[4L, ] * alpha),
+                 maxColorValue = 255)
+}
+
+overlay_layers <- function(marks) {
+  layers <- list()
+  for (i in unique(marks$layer)) {
+    idx <- which(marks$layer == i)
+    role <- marks$geom[idx[1L]]
+    xy <- do.call(rbind, lapply(idx, function(j) overlay_vertices(marks[j, , drop = FALSE], j)))
+    xy$colour <- overlay_colour(xy$color, xy$alpha)
+    xy$fill <- overlay_colour(xy$fill, xy$alpha)
+    xy$linewidth[xy$linetype == "blank"] <- 0
+    stroke <- c("colour", "linewidth", "linetype")
+    mapping <- ggplot2::aes(group = .data$id)
+    for (part in unique(xy$part)) {
+      d <- xy[xy$part == part, , drop = FALSE]
+      component <- switch(part,
+        face = fixed_layers(role, ggplot2::geom_polygon, d, mapping, c("fill", stroke)),
+        line = fixed_layers(role, ggplot2::geom_path, d, mapping, stroke),
+        dot = {
+          d$stroke <- d$linewidth
+          fixed_layers(role, ggplot2::geom_point, d, NULL,
+                       c("fill", "colour", "size", "stroke"), shape = 21)
+        })
+      layers <- c(layers, component)
+    }
+  }
+  layers
+}

@@ -13,4 +13,5 @@
 ^tmp$
 ^\._cache_gpg\.exe$
 ^tests/testthat/Rplots\.pdf$
+^Rplots\.pdf$
 ^PYTHON$

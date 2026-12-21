@@ -1,3 +1,15 @@
+# radarsunburst (development version)
+
+* Set the first ring and inner plot size with `inner_radius`, including
+  when the radar is hidden. Use `ylim` or individual `ymin` and `ymax`.
+* Add `geom_flower()` with per-ring selection, path-specific shape and style
+  controls, optional overlap, keyed values and custom statistics.
+* Add `geom_polarbar()`, `geom_polarstackbar()`, `geom_polarlollipop()`
+  and `geom_polarboxplot()`. Put marks inside or outside the hierarchy,
+  align outer baselines or follow individual branch ends. Map current rows
+  with `aes(value = ..., stack = ...)` and inspect results with
+  `radsun_extract(p, "overlays")`.
+
 # radarsunburst 0.7.1
 
 * Use inward labels on open gallery charts and horizontal labels on full circles.

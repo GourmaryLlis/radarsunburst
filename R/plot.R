@@ -7,7 +7,8 @@
 #'
 #' @inheritParams radar_sunburst_data
 #' @param ... Additional arguments passed to [geom_radsun()], including
-#'   stat, radius, style, radar_limits, colours and label controls.
+#'   stat, radius, style, inner_radius, radar_limits, ylim, ymin, ymax,
+#'   colours and label controls.
 #' @param theme A ggplot2 theme. Defaults to [theme_radar_sunburst()]. Standard
 #'   themes can also be added afterwards with `+`.
 #'
@@ -21,7 +22,8 @@
 #' @examples
 #' scores <- data.frame(subject = c("Art", "Art", "PE", "Music"),
 #'                      A = c(70, 90, 60, 75), B = c(80, 60, 70, 95))
-#' radar_sunburst(scores, c("A", "B"), hierarchy = "subject", stat = "max")
+#' radar_sunburst(scores, c("A", "B"), hierarchy = "subject", stat = "max",
+#'                inner_radius = 1.4, ymin = 0, ymax = 100)
 #' d <- data.frame(group = c("A", "A", "B"), category = c("X", "Y", "X"),
 #'                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
 #' p <- radar_sunburst(d, c("a", "b", "c"), "group", "category")
@@ -54,7 +56,8 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                          metric_label_colour, label_angle, label_family, line_width, point_size,
                          fill_alpha, border_width, ticks, radar_gap, label_format, label_face,
                          label_lineheight, label_hjust, label_vjust, margin, border_colour, rules,
-                         polar_grid, style_defaults, channel_names, orientation) {
+                         polar_grid, style_defaults, channel_names, orientation, inner_radius,
+                         data, polar_mapping) {
   orientation <- choice(orientation, c("auto", "inward", "horizontal"), "orientation")
   offset <- s$rotation * pi / 180
   z <- style_defaults
@@ -93,6 +96,23 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     stop("Root sectors already label the radar axes. Omit `metric_ring` and ",
          "`show_metric_labels`.", call. = FALSE)
   }
+  if (!is.null(inner_radius)) {
+    positive_scalar(inner_radius, "inner_radius", zero = !nrow(s$radar))
+    if (!"radar_gap" %in% z$explicit) radar_gap <- 0
+    if (nrow(s$radar) && is.null(metric_ring)) {
+      available <- inner_radius - if (aligned) radar_gap else 0.08
+      if (!"radar_radius" %in% z$explicit) {
+        if (available <= 0) {
+          stop("`inner_radius` must exceed ", if (aligned) "`radar_gap`" else "0.08",
+               " to leave room for the radar.", call. = FALSE)
+        }
+        radar_radius <- available
+      } else if (aligned && radar_radius > available &&
+                 !isTRUE(all.equal(unname(radar_radius), unname(available)))) {
+        stop("`radar_radius` plus `radar_gap` must fit within `inner_radius`.", call. = FALSE)
+      }
+    }
+  }
   ring_end <- radar_radius
   if (!is.null(metric_ring)) {
     increasing_radii(metric_ring, 2L, "metric_ring")
@@ -104,19 +124,34 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     stop("`show_metric_labels = TRUE` requires a non-NULL `metric_ring`.", call. = FALSE)
   }
   start <- if (pure) 0 else if (aligned) radar_radius + radar_gap else ring_end + 0.08
+  if (!is.null(inner_radius)) start <- inner_radius
   if (is.null(sunburst_radii)) {
     ring <- if (is.null(z$ring)) .55 else z$ring
     sunburst_radii <- start + c(0, cumsum(ring[pmin(seq_along(hierarchy), length(ring))]))
   }
-  increasing_radii(sunburst_radii, length(hierarchy) + 1L, "sunburst_radii", zero = pure)
-  if (aligned && !isTRUE(all.equal(sunburst_radii[1L], start))) {
-    stop("The first `sunburst_radii` boundary must equal ", start, ".", call. = FALSE)
+  increasing_radii(sunburst_radii, length(hierarchy) + 1L, "sunburst_radii", zero = start == 0)
+  if ((aligned || !is.null(inner_radius)) &&
+      !isTRUE(all.equal(unname(sunburst_radii[1L]), unname(start)))) {
+    stop("The first `sunburst_radii` boundary must equal ",
+         if (!is.null(inner_radius)) "`inner_radius` = ", start, ".", call. = FALSE)
   }
   if (!aligned && sunburst_radii[1L] <= ring_end) {
-    stop("`sunburst_radii` must lie outside ",
+    stop(if (is.null(inner_radius)) "`sunburst_radii`" else "`inner_radius`", " must lie outside ",
          if (is.null(metric_ring)) "`radar_radius`." else "`metric_ring`.", call. = FALSE)
   }
+  if (!is.null(inner_radius) || length(rules$overlays)) {
+    s$inner_radius <- unname(sunburst_radii[1L])
+    s$sunburst_radii <- unname(sunburst_radii)
+  }
   blocks_colors <- chart_colors(blocks_colors, s$root_order, "blocks_colors")
+  panel_radius <- max(sunburst_radii)
+  if (length(rules$overlays)) {
+    s$overlays <- overlay_data(rules$overlays, s, data, polar_mapping, blocks_colors, z$series)
+    if (nrow(s$overlays)) {
+      outside <- s$overlays$position %in% c("outer_out", "rim", "center")
+      panel_radius <- max(panel_radius, (s$overlays$origin + s$overlays$height)[outside])
+    }
+  }
   if (nrow(s$radar)) {
     if (is.null(metric_labels)) metric_labels <- metrics
     if (!is.character(metric_labels) || !is.null(dim(metric_labels)) || length(metric_labels) != length(metrics) ||
@@ -157,7 +192,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       ticks <- sort(unique(c(lim[1L], ticks[ticks > lim[1L] & ticks <= lim[2L]])))
       # Match the conservative 180 mm panel estimate used by sector labels.
       # Preserve the lower bound even when a nearby pretty tick is zero.
-      minimum_gap <- 2.5 * 1.3 * 2 * max(sunburst_radii) / 180
+      minimum_gap <- 2.5 * 1.3 * 2 * panel_radius / 180
       chosen <- ticks[1L]
       for (tick in ticks[-1L]) {
         distance <- radar_radius * (tick - utils::tail(chosen, 1L)) / diff(lim)
@@ -167,7 +202,8 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
     }
     if (!is.numeric(ticks) || !is.null(dim(ticks)) || !length(ticks) || any(!is.finite(ticks)) ||
         any(ticks < lim[1L] | ticks > lim[2L]) || anyDuplicated(ticks)) {
-      stop("`ticks` must be distinct finite numbers within `radar_limits`.", call. = FALSE)
+      stop("`ticks` must be distinct finite numbers within the radar limits (",
+           lim[1L], " to ", lim[2L], ").", call. = FALSE)
     }
     ticks <- sort(unique(c(lim[1L], ticks)))
   }
@@ -197,8 +233,9 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   nodes <- style_nodes(nodes, rules$nodes)
   p <- block_layers(nodes, sunburst_radii, blocks_colors, border_colour, border_width,
                     z, channel_names, rules$nodes)
+  if (length(rules$overlays)) p <- c(p, overlay_layers(s$overlays))
   labels <- sector_text_data(nodes, sunburst_radii, nodes$size, min_label_size,
-                             nodes$angle, max(sunburst_radii))
+                             nodes$angle, panel_radius)
   if (nrow(labels)) {
     fields <- c("color", "family", "fontface", "hjust", "vjust", "angle", "lineheight", "alpha")
     labels <- cbind(labels, nodes[labels$index, fields, drop = FALSE])
@@ -207,7 +244,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
                    fontface = .data$fontface, angle = .data$angle, hjust = .data$hjust,
                    vjust = .data$vjust, lineheight = .data$lineheight), c("color", "alpha")))
   }
-  outer <- utils::tail(sunburst_radii, 1L) * 1.07
+  outer <- panel_radius * 1.07
   circle <- s$style == "circle"
   if (nrow(s$radar)) {
     angles <- unname(s$angles)
@@ -225,7 +262,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
       }
       tilt <- if (orientation == 'inward') -angles * 180 / pi else rep(0, length(angles))
       metric_text <- sector_text_data(metric_nodes, metric_ring, metric_label_size,
-                                       min_label_size, tilt, max(sunburst_radii))
+                                       min_label_size, tilt, panel_radius)
       if (isTRUE(show_metric_labels) && nrow(metric_text)) {
         metric_text$angle <- tilt[metric_text$index]
         p <- c(p, list(radsun_geom("metric_labels", ggplot2::geom_text, metric_text,
@@ -393,7 +430,8 @@ positive_scalar <- function(x, name, zero = FALSE) {
 increasing_radii <- function(x, n, name, zero = FALSE) {
   if (!is.numeric(x) || !is.null(dim(x)) || length(x) != n || any(!is.finite(x)) ||
       (if (zero) any(x < 0) else any(x <= 0)) || any(diff(x) <= 0)) {
-    stop("`", name, "` must contain ", n, " finite, positive, increasing radii.",
+    stop("`", name, "` must contain ", n, " finite, ",
+         if (zero) "non-negative" else "positive", ", increasing radii.",
          call. = FALSE)
   }
 }
