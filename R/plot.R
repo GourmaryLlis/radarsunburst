@@ -148,7 +148,7 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   if (length(rules$overlays)) {
     s$overlays <- overlay_data(rules$overlays, s, data, polar_mapping, blocks_colors, z$series)
     if (nrow(s$overlays)) {
-      outside <- s$overlays$position %in% c("outer_out", "rim", "center")
+      outside <- s$overlays$position %in% c("outer_out", "rim")
       panel_radius <- max(panel_radius, (s$overlays$origin + s$overlays$height)[outside])
     }
   }

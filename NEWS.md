@@ -2,13 +2,14 @@
 
 * Set the first ring and inner plot size with `inner_radius`, including
   when the radar is hidden. Use `ylim` or individual `ymin` and `ymax`.
-* Add `geom_flower()` with per-ring selection, path-specific shape and style
-  controls, optional overlap, keyed values and custom statistics.
-* Add `geom_polarbar()`, `geom_polarstackbar()`, `geom_polarlollipop()`
-  and `geom_polarboxplot()`. Put marks inside or outside the hierarchy,
-  align outer baselines or follow individual branch ends. Map current rows
-  with `aes(value = ..., stack = ...)` and inspect results with
-  `radsun_extract(p, "overlays")`.
+* Add `geom_flower()` with a curved base on each exposed sector arc,
+  optional overlap with child sectors, and per-path shape, colour and statistics.
+* Draw bars from the centre, an inner circle or the outer rim. Draw stacks
+  from an inner circle, lollipops from the rim and boxplots from either.
+  All scales grow outwards. Use `base_radius` to size the inner circle
+  and `align_zero` to align outer marks across branches of different depths.
+  Map current rows with `aes(value = ..., stack = ...)` and inspect results
+  with `radsun_extract(p, "overlays")`.
 
 # radarsunburst 0.7.1
 

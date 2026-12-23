@@ -5,8 +5,7 @@ overlay_groups <- function(s, data) {
   parent <- match(nodes$parent_id, nodes$id, nomatch = 0L)
   last <- integer(nrow(data))
   rows <- vector("list", nrow(nodes))
-  depth <- nodes$level
-  for (level in seq_len(max(depth))) {
+  for (level in seq_len(max(nodes$level))) {
     field <- s$hierarchy[level]
     labels <- identifiers(data[[field]], field)
     at <- which(!is.na(labels) & nzchar(labels))
@@ -17,15 +16,9 @@ overlay_groups <- function(s, data) {
     last[at] <- idx[node]
   }
   end <- nodes$end
-  for (i in order(nodes$level, decreasing = TRUE)) {
-    j <- parent[i]
-    if (j) {
-      depth[j] <- max(depth[j], depth[i])
-      end[j] <- min(end[j], nodes$start[i])
-    }
-  }
+  for (i in which(parent > 0L)) end[parent[i]] <- min(end[parent[i]], nodes$start[i])
   list(all = rows, terminal = split(seq_len(nrow(data)), factor(last, levels = seq_len(nrow(nodes)))),
-       end = end, depth = depth)
+       end = end)
 }
 
 polar_column <- function(mapping, key, data) {
@@ -130,10 +123,14 @@ polar_measure <- function(kind, input, rows, path, style) {
     stack <- names(groups)
     value <- vapply(groups, polar_stat, numeric(1L), input = input, path = path,
                     stat = style$stat, USE.NAMES = FALSE)
-    to <- ifelse(value < 0, cumsum(pmin(value, 0)), cumsum(pmax(value, 0)))
-    from <- to - value
+    to <- cumsum(value)
+    from <- c(0, to[-length(to)])
   } else {
     value <- to <- if (is.null(style$value)) polar_stat(input, rows, path, style$stat) else style$value
+  }
+  if (kind %in% c("polarbar", "polarstackbar", "polarlollipop") && any(value < 0)) {
+    stop("Outward geom_", kind, "() needs non-negative values at path ",
+         paste(path, collapse = " / "), ".", call. = FALSE)
   }
   result <- data.frame(value, from, to, stack, lower, middle, upper, whisker_min, whisker_max)
   result$outliers <- rep(list(outliers), nrow(result))
@@ -148,34 +145,30 @@ polar_positions <- function(kind, options, nodes, groups) {
       stop("Flower `levels` must refer to occupied rings. Available: ",
            paste(sort(unique(nodes$level)), collapse = ", "), ".", call. = FALSE)
     }
-    return(stats::setNames(list(which(nodes$level %in% levels)), options$origin))
+    selected <- nodes$level %in% levels
+    if (!options$allow_overlap) selected <- selected & lengths(groups$terminal) > 0L
+    return(list(rim = which(selected)))
   }
   positions <- list()
   roots <- which(nodes$level == 1L)
-  if (options$inner_in) positions$inner_in <- roots
   if (options$inner_out) positions$inner_out <- roots
   if (options$outer_out) positions$outer_out <- which(lengths(groups$terminal) > 0L)
   positions
 }
 
-polar_span <- function(position, style, node, s, depth) {
-  hole <- s$inner_radius
-  edge <- function(level) s$sunburst_radii[level + 1L]
-  start <- switch(position,
-    center = 0, inner_out = 0, inner_in = hole,
-    rim = edge(if (style$allow_overlap) node$level else depth),
-    outer_out = edge(if (style$align_zero) max(s$nodes$level) else node$level))
+polar_span <- function(position, style, node, s) {
   height <- style$height
-  if (position == "center") {
-    if (is.null(height)) height <- if (style$allow_overlap) edge(node$level) else hole
-    if (!style$allow_overlap) height <- min(height, hole)
-  } else if (position %in% c("inner_in", "inner_out")) {
-    if (is.null(height)) height <- hole
-    if (height > hole) stop("Inner `height` must fit inside `inner_radius`.", call. = FALSE)
-  } else if (is.null(height)) height <- .55
-  if (height <= 0) {
-    stop("Reserve a positive `inner_radius` for centre marks or choose an outside position.",
-         call. = FALSE)
+  if (position == "inner_out") {
+    start <- style$base_radius
+    available <- s$inner_radius - start
+    if (is.null(height)) height <- available
+    if (height > available && !isTRUE(all.equal(height, available))) {
+      stop("Inner `base_radius` plus `height` must fit inside `inner_radius`.", call. = FALSE)
+    }
+  } else {
+    level <- if (position == "outer_out" && style$align_zero) max(s$nodes$level) else node$level
+    start <- s$sunburst_radii[level + 1L]
+    if (is.null(height)) height <- if (position == "rim") .9 else .55
   }
   if (!is.finite(start + height)) stop("Radial extent overflows. Reduce `height`.", call. = FALSE)
   list(start = start, height = height)
@@ -184,10 +177,19 @@ polar_span <- function(position, style, node, s, depth) {
 overlay_marks <- function(layer, index, input, groups, s, palette) {
   kind <- layer$kind
   opts <- layer$options
+  if (isTRUE(opts$inner_out)) {
+    if (is.null(opts$base_radius)) {
+      opts$base_radius <- if (kind == "polarbar") 0 else .25 * s$inner_radius
+    }
+    if (opts$base_radius >= s$inner_radius) {
+      stop("Supply a positive `inner_radius` greater than `base_radius` for geom_",
+           kind, "().", call. = FALSE)
+    }
+  }
   positions <- polar_positions(kind, opts, s$nodes, groups)
   results <- list()
   for (position in names(positions)) {
-    terminal <- position == "outer_out"
+    terminal <- position == "outer_out" || (position == "rim" && !opts$allow_overlap)
     for (i in positions[[position]]) {
       node <- s$nodes[i, , drop = FALSE]
       style <- opts
@@ -197,7 +199,7 @@ overlay_marks <- function(layer, index, input, groups, s, palette) {
       rows <- if (terminal) groups$terminal[[i]] else groups$all[[i]]
       path <- node$path[[1L]]
       m <- polar_measure(kind, input, rows, path, style)
-      span <- polar_span(position, style, node, s, groups$depth[i])
+      span <- polar_span(position, style, node, s)
       end <- if (terminal) groups$end[i] else node$end
       trim <- (1 - style$width) * (end - node$start) / 2
       fill <- style$fill
@@ -222,14 +224,21 @@ overlay_marks <- function(layer, index, input, groups, s, palette) {
     c(d$whisker_min, d$whisker_max, unlist(d$outliers))
   } else if (kind == "polarstackbar" && NROW(d)) c(0, d$from, d$to) else d$value
   limits <- radial_limits(values, opts$ylim, opts$ymin, opts$ymax, include_zero = TRUE)
+  if (kind %in% c("polarbar", "polarstackbar", "polarlollipop") && limits[1L] < 0) {
+    stop("Outward geom_", kind, "() needs a non-negative lower bound in `ylim` or `ymin`.",
+         call. = FALSE)
+  }
+  if (kind == "polarstackbar" && limits[1L] != 0) {
+    stop("Stacked bars must start at zero. Check `ylim` or `ymin`.", call. = FALSE)
+  }
   if (!NROW(d)) return(NULL)
   d$ymin <- limits[1L]
   d$ymax <- limits[2L]
   zero <- max(limits[1L], min(0, limits[2L]))
   if (kind == "flower") zero <- limits[1L]
   if (!kind %in% c("polarboxplot", "polarstackbar")) d$from <- zero
-  # Reserve room for the negative part of the tallest outer mark. A shorter
-  # custom height must still place zero on the same circle.
+  # For signed boxes, reserve the same space below zero even when paths
+  # use different heights.
   outer <- d$position == "outer_out"
   if (any(outer) && opts$align_zero) {
     fraction <- (zero - limits[1L]) / diff(limits)
@@ -248,7 +257,7 @@ overlay_marks <- function(layer, index, input, groups, s, palette) {
 
 overlay_radius <- function(mark, value) {
   distance <- (value - mark$ymin) / (mark$ymax - mark$ymin) * mark$height
-  mark$origin + ifelse(mark$position == "inner_in", -1, 1) * distance
+  mark$origin + distance
 }
 
 overlay_data <- function(layers, s, data, mapping, palette, series) {

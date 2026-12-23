@@ -58,6 +58,9 @@ A plot modifier. The target layer must already be on the plot.
 Each modifier updates the most recent layer of its kind. Only the supplied
 fields change. A path override wins over the layer default. The flower
 aliases accept the same arguments, so shape and paint can change together.
+By default \code{\link[=geom_flower]{geom_flower()}} uses only exposed arcs. To change a petal on
+a parent fully covered by its children, set \code{allow_overlap = TRUE} on
+the layer and include the parent's level.
 }
 \examples{
 p <- radar_sunburst(radar_tickets, "reply", hierarchy = "category", stat = NA)

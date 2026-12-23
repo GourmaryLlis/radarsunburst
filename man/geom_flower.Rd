@@ -6,12 +6,12 @@
 \usage{
 geom_flower(
   mapping = NULL,
-  levels = 1,
-  origin = "center",
+  levels = "all",
+  origin = "rim",
   allow_overlap = FALSE,
   stat = NULL,
   height = NULL,
-  width = 0.85,
+  width = 1,
   curvature = 0.65,
   bend = 0.55,
   tip = 0.5,
@@ -34,29 +34,30 @@ Map \code{value} (alias \code{polar_value}) to a numeric column, column name or
 row expression. The first metric is the fallback, then record counts.
 \code{aes(polar_value = ...)} on the base component supplies a shared default.}
 
-\item{levels}{Positive integer levels counted from 1 at the root, or "all".}
+\item{levels}{Positive integer levels counted from 1 at the root, or
+"all" (default) to consider every occupied level.}
 
-\item{origin}{"center" draws from radius zero. "rim" grows from the outer
-edge of each selected sector.}
+\item{origin}{Only "rim" is supported. Petals start on the sector arc.}
 
-\item{allow_overlap}{If FALSE, centre petals stop at the hole boundary and
-rim petals start beyond the deepest descendant of their sector. If TRUE,
-centre petals may reach into the selected ring and rim petals start
-directly on the sector, even when it has children.}
+\item{allow_overlap}{FALSE draws on exposed arcs only. If some rows stop
+at a parent, only these rows and the arc left free by its children are
+used. Covered arcs are skipped. TRUE uses every selected node's full
+arc and all its rows, allowing petals to cover child sectors.}
 
 \item{stat}{A statistic from \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} or a function of one
 numeric vector returning one finite number. A callback can request
 \code{data}, \code{path}, \code{root} and \code{metric} by name. Defaults to the mean of
 mapped values, the sum for stacks, or counts without a measurement.}
 
-\item{height}{Positive radial distance for the value range. The default
-is the hole radius for centre layers, the outer edge of the selected
-ring for overlapping centre petals and 0.55 for outside layers.}
+\item{height}{Positive radial distance for the value range. Defaults to
+0.9 for petals, 0.55 for other outer marks, and the space from the
+starting circle to the first ring for inner marks.}
 
-\item{width}{Fraction of the sector used, greater than 0 and at most 1.}
+\item{width}{Fraction of the available arc used, greater than 0 and at
+most 1. Petals use the entire arc by default.}
 
-\item{curvature}{Fraction of the half-width used by each cubic Bezier
-control point, greater than 0 and at most 1.}
+\item{curvature}{Side curvature, greater than 0 and at most 1. Larger
+values keep the base broad and pull the sides closer near the tip.}
 
 \item{bend}{Radial position of the control points as a fraction of petal
 height, from 0 (near the base) to 1 (near the tip).}
@@ -77,22 +78,23 @@ height, from 0 (near the base) to 1 (near the tip).}
 \item{ylim, ymin, ymax}{Layer-specific finite increasing limits, supplied as
 a pair or individual bounds. By default the range includes zero and the
 displayed data. Values outside the limits are errors. Petals start at
-the lower limit. Bars and lollipops start at zero or the nearest bound.}
+the lower limit. Bars and lollipops require non-negative summaries and
+limits. Their baseline is zero or the supplied positive lower bound.}
 }
 \value{
 A plot modifier. See \code{\link[=radsun_extract]{radsun_extract()}} with \code{what = "overlays"}
 for the values and positions of the displayed marks.
 }
 \description{
-Add after \code{\link[=geom_radsun]{geom_radsun()}} or \code{\link[=radar_sunburst]{radar_sunburst()}}. A petal follows the
-midpoint and span of its path. It can replace a hidden radar or share the
-same panel. Use \code{\link[=flower_manual]{flower_manual()}} to change individual petals.
+Add after \code{\link[=geom_radsun]{geom_radsun()}} or \code{\link[=radar_sunburst]{radar_sunburst()}}. The base of each
+petal follows a sector's outer arc. Its two sides curve from the ends
+of that arc to a common tip. Use \code{\link[=flower_manual]{flower_manual()}} for individual paths.
 }
 \examples{
 p <- radar_sunburst(radar_tickets, hierarchy = c("category", "issue"),
                     stat = NA, inner_radius = 1.4)
 p + geom_flower(ggplot2::aes(value = solved), ylim = c(0, 100)) +
-  flower_manual(path1 = "Delivery", bend1 = .8, fill1 = "tomato",
+  flower_manual(path1 = c("Delivery", "Delay"), bend1 = .8, fill1 = "tomato",
                 path2 = "Other", show2 = FALSE)
-p + geom_flower(levels = 2, origin = "rim", stat = "n")
+p + geom_flower(levels = 1, allow_overlap = TRUE, alpha = .35, stat = "n")
 }

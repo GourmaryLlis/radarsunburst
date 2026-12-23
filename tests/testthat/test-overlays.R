@@ -15,27 +15,67 @@ polar_example <- function(...) {
 marks <- function(p) radsun_extract(p, "overlays")
 path_labels <- function(x) vapply(x$path, paste, "", collapse = "/", USE.NAMES = FALSE)
 
-test_that("flowers use the selected rings, complete paths and overlap policy", {
+test_that("flowers attach to exposed arcs or to the full selected sector", {
   p <- polar_example(metrics = "score")
   expect_equal(nrow(marks(p)), 0L)
-  x <- marks(p + geom_flower(levels = "all"))
-  expect_setequal(path_labels(x), c("A", "A/same", "A/same/x", "B", "B/same", "C"))
-  expect_equal(x$value[match(c("A", "A/same", "B/same"), path_labels(x))], c(3, 4, 8))
-  expect_equal(max(x$r1), 2)
-  expect_true(all(x$position == "center" & x$r0 == 0))
+  x <- marks(p + geom_flower())
+  paths <- c("A", "A/same/x", "B/same", "C")
+  expect_setequal(path_labels(x), paths)
+  i <- match(paths, path_labels(x))
+  expect_equal(x$n[i], c(1, 2, 2, 1))
+  expect_equal(x$value[i], c(1, 4, 8, 10))
+  expect_equal(x$r0[i], c(2.4, 3.8, 2.9, 2.4))
+  expect_equal(x$r1 - x$r0, .9 * x$value / 10)
+  expect_equal(unique(x$position), "rim")
+  expect_equal((x$end - x$start)[i] * 180 / pi, c(60, 120, 120, 60))
+  expect_equal(x$end[i[1L]], x$start[i[2L]])
   x <- marks(p + geom_flower(levels = c(2, 3), stat = "max"))
   expect_setequal(x$level, 2:3)
-  expect_equal(x$value[match(c("A/same", "B/same"), path_labels(x))], c(6, 9))
-  expect_equal(max(marks(p + geom_flower(allow_overlap = TRUE))$r1), 2.4)
-  x <- marks(p + geom_flower(origin = "rim"))
-  expect_equal(x$r0[match(LETTERS[1:3], path_labels(x))], c(3.8, 2.9, 2.4))
-  x <- marks(p + geom_flower(origin = "rim", allow_overlap = TRUE))
-  expect_equal(x$r0, rep(2.4, 3))
-  expect_equal(unique(x$position), "rim")
+  expect_equal(x$value[match(c("A/same/x", "B/same"), path_labels(x))], c(6, 9))
+  x <- marks(p + geom_flower(levels = "all", allow_overlap = TRUE))
+  expect_setequal(path_labels(x), c("A", "A/same", "A/same/x", "B", "B/same", "C"))
+  expect_equal(x$value[match(c("A", "A/same", "B/same"), path_labels(x))], c(3, 4, 8))
+  nodes <- radsun_extract(p, "nodes")
+  j <- match(x$id, nodes$id)
+  expect_equal(x$start, nodes$start[j])
+  expect_equal(x$end, nodes$end[j])
+  expect_equal(x$r0, c(2.4, 2.9, 3.8)[x$level])
+})
+
+test_that("petal sides meet at the chosen tip and close along the curved sector base", {
+  p <- polar_example(style = "fan", fandegree = 240, rotation = 128) +
+    geom_flower(ggplot2::aes(value = score), show = FALSE, height = .8, ylim = c(0, 10)) +
+    flower_manual(path = c("B", "same"), show = TRUE, tip = .3)
+  b <- ggplot2::ggplot_build(p)
+  roles <- radsun_extract(b, "layers")
+  xy <- b$data[[roles$index[roles$role == "flower"]]]
+  m <- marks(b)
+  sector <- subset(radsun_extract(b, "nodes"), id == m$id)
+  expect_equal(m$start, sector$start)
+  expect_equal(m$end, sector$end)
+  expect_equal(m$r0, 2.9)
+  expect_equal(m$r1, 2.9 + .8 * .8)
+  r <- with(xy, sqrt(x^2 + y^2))
+  tip <- which.max(r)
+  expect_equal(r[tip], m$r1)
+  expect_equal(sum(abs(r - m$r1) < 1e-10), 1)
+  theta <- sector$start + .3 * (sector$end - sector$start)
+  expect_equal(c(xy$x[tip], xy$y[tip]), m$r1 * c(sin(theta), cos(theta)))
+  expect_equal(c(xy$x[1L], xy$y[1L]), m$r0 * c(sin(sector$start), cos(sector$start)))
+  # A straight chord between end and start would leave the base inside the block.
+  end <- min(which(seq_along(r) > tip & abs(r - m$r0) < 1e-10))
+  expect_true(all(diff(r[seq_len(tip)]) > 0))
+  expect_true(all(diff(r[tip:end]) < 0))
+  base <- end:length(r)
+  expect_gte(length(base), 24L)
+  arc <- seq(sector$end, sector$start, length.out = length(base))
+  expect_equal(xy$x[base], m$r0 * sin(arc))
+  expect_equal(xy$y[base], m$r0 * cos(arc))
 })
 
 test_that("flower paths override defaults and shape controls change the curve", {
-  p <- polar_example(metrics = "score") + geom_flower(levels = 2, show = FALSE) +
+  p <- polar_example(metrics = "score") +
+    geom_flower(levels = 2, show = FALSE, allow_overlap = TRUE) +
     flower_manual(path1 = c("B", "same"), show1 = TRUE, value1 = 5,
                   path2 = c("A", "same"), show2 = TRUE, alpha2 = .2) +
     flower_fill_manual(fil = "gold", alpha = .6, path1 = c("B", "same"), fill1 = "red") +
@@ -59,23 +99,27 @@ test_that("flower paths override defaults and shape controls change the curve", 
   expect_false(identical(curve(p), curve(q)))
   expect_equal(marks(q)$r1, marks(p)$r1)
   expect_no_warning(ggplot2::ggplotGrob(q))
-  x <- marks(q + geom_flower(fill = "tomato") + flower_manual(fill = "limegreen"))
+  x <- marks(q + geom_flower(levels = 1, fill = "tomato") + flower_manual(fill = "limegreen"))
   expect_setequal(x$fill[x$level == 2], c("red", "gold"))
   expect_equal(unique(x$fill[x$level == 1]), "limegreen")
-  named <- marks(polar_example() + geom_flower() + scale_flower_manual(c(B = 42, C = 24)))
+  named <- marks(polar_example() + geom_flower(levels = 1, allow_overlap = TRUE) +
+                   scale_flower_manual(c(B = 42, C = 24)))
   expect_equal(named$value[match(c("A", "B", "C"), path_labels(named))], c(3, 42, 24))
   expect_error(scale_flower_manual(1:2), "named")
   expect_error(scale_flower_manual(c(A = 1, A = 2)), "distinct")
 })
 
-test_that("a common zero survives per-path heights with signed data", {
-  p <- polar_example() + geom_polarbar(ggplot2::aes(value = score - 5),
-                                     height = 1, ylim = c(-5, 5)) +
-    polarbar_manual(path = "C", height = .5)
+test_that("a common zero survives per-path heights on boxes with signed observations", {
+  p <- polar_example() + geom_polarboxplot(ggplot2::aes(value = score - 5),
+                                         height = 1, ylim = c(-5, 5)) +
+    polarboxplot_manual(path = "C", height = .5)
   x <- marks(p)
   expect_equal(x$baseline, rep(4.3, nrow(x)))
   expect_equal(x$r1[path_labels(x) == "C"], 4.55)
   expect_true(all(x$r1 >= 3.8))
+  petals <- marks(polar_example() +
+                    geom_flower(ggplot2::aes(value = score - 5), ylim = c(-5, 5)))
+  expect_equal(petals$r1 - petals$r0, (petals$value + 5) * .09)
 })
 
 test_that("mapped expressions and callbacks operate on the original rows", {
@@ -120,18 +164,26 @@ test_that("outer marks occupy only terminal intervals and follow reordered paths
   expect_equal(min(x$start) * 180 / pi, 35 - 75)
 })
 
-test_that("each position is optional and inner bars run in opposite directions", {
+test_that("bars grow outward from the centre, an inner circle or terminal sectors", {
   p <- polar_example()
-  expect_equal(nrow(marks(p + geom_polarbar(outer_out = FALSE))), 0L)
-  q <- p + geom_polarbar(inner_in = TRUE, inner_out = TRUE, ymax = 4) +
+  center <- marks(p + geom_polarbar(inner_out = TRUE, ymax = 4))
+  expect_equal(unique(center$position), "inner_out")
+  expect_equal(center$r0, rep(0, 3))
+  expect_equal(center$r1, center$value / 2)
+  expect_equal(marks(p + geom_polarbar(base_radius = 0, ymax = 4)), center)
+  ring <- marks(p + geom_polarbar(base_radius = .8, ymax = 4))
+  expect_equal(unique(ring$position), "inner_out")
+  expect_equal(ring$r0, rep(.8, 3))
+  expect_equal(ring$r1, .8 + .3 * ring$value)
+  q <- p + geom_polarbar(inner_out = TRUE, outer_out = TRUE, ymax = 4) +
     polarbar_manual(path = "C", value = 2, width = .4)
   x <- marks(q)
-  expect_setequal(x$position, c("inner_in", "inner_out", "outer_out"))
+  expect_setequal(x$position, c("inner_out", "outer_out"))
   a <- x[path_labels(x) == "A", ]
-  idx <- match(c("inner_in", "inner_out", "outer_out"), a$position)
-  expect_equal(a$value[idx], c(3, 3, 1))
-  expect_equal(a$r0[idx], c(2, 0, 3.8))
-  expect_equal(a$r1[idx[1:2]], c(.5, 1.5))
+  idx <- match(c("inner_out", "outer_out"), a$position)
+  expect_equal(a$value[idx], c(3, 1))
+  expect_equal(a$r0[idx], c(0, 3.8))
+  expect_equal(a$r1[idx], c(1.5, 3.8 + .55 / 4))
   expect_equal(unique(x$value[path_labels(x) == "C"]), 2)
   expect_equal(nrow(marks(q + polarbar_manual(show = FALSE))), 0L)
   d <- data.frame(k = "X", v = 5)
@@ -140,25 +192,97 @@ test_that("each position is optional and inner bars run in opposite directions",
   expect_equal(x$r1 - x$r0, .5)
 })
 
-test_that("stacked bars aggregate within segments and separate positive and negative sums", {
-  d <- data.frame(k = "A", v = c(2, -3, 4, -1, 1), g = c("z", "a", "b", "m", "z"))
+test_that("stacks start on a positive inner circle and accumulate outwards", {
+  d <- data.frame(k = "A", v = c(2, 3, 4, 1, 1), g = c("z", "a", "b", "m", "z"))
   p <- radar_sunburst(d, hierarchy = "k", stat = NA, inner_radius = 1)
   palette <- c(a = "red", b = "green", m = "gold", z = "navy")
   q <- p + geom_polarstackbar(ggplot2::aes(value = v, stack = g),
-                              height = 1.1, stack_fills = palette)
+                              base_radius = .45, stack_fills = palette)
   x <- marks(q)
+  expect_equal(unique(x$position), "inner_out")
+  expect_equal(unique(x$baseline), .45)
   expect_equal(x$stack, c("z", "a", "b", "m"))
-  expect_equal(x$value, c(3, -3, 4, -1))
+  expect_equal(x$value, c(3, 3, 4, 1))
   expect_equal(x$fill, unname(palette[x$stack]))
-  expect_equal(unique(x$ymin), -4)
-  expect_equal(unique(x$ymax), 7)
-  expect_equal(x$r0 - x$baseline, c(0, 0, .3, -.3))
-  expect_equal(x$r1 - x$baseline, c(.3, -.3, .7, -.4))
+  expect_equal(unique(x$ymin), 0)
+  expect_equal(unique(x$ymax), 11)
+  expect_equal(x$r0, c(.45, .6, .75, .95))
+  expect_equal(x$r1, c(.6, .75, .95, 1))
   expect_equal(unique(marks(q + polarstackbar_manual(path = "A", alpha = .4))$alpha), .4)
   counts <- marks(p + geom_polarstackbar(ggplot2::aes(polar_stack = g)))
   expect_equal(counts$value, c(2, 1, 1, 1))
+  expect_equal(unique(counts$baseline), .25)
+  expect_equal(max(counts$r1), 1)
   expect_error(p + geom_polarstackbar(ggplot2::aes(value = v, stack = g),
-                                      ylim = c(-4, 6)), "outside|limits|ylim")
+                                      ylim = c(0, 10)), "outside|limits|ylim")
+})
+
+test_that("boxes use a positive inner circle or the outer rim and lollipops use the rim", {
+  p <- polar_example(metrics = "score")
+  x <- marks(p + geom_polarboxplot(inner_out = TRUE, ylim = c(0, 10)))
+  expect_equal(unique(x$position), "inner_out")
+  expect_equal(x$origin, rep(.5, 3))
+  expect_equal(x$r0, .5 + x$lower * .15)
+  expect_equal(x$r1, .5 + x$upper * .15)
+  x <- marks(p + geom_polarboxplot(base_radius = 1.2, outer_out = TRUE,
+                                    align_zero = FALSE, ylim = c(0, 10)))
+  expect_setequal(x$position, c("inner_out", "outer_out"))
+  inside <- x[x$position == "inner_out", ]
+  expect_equal(inside$origin, rep(1.2, 3))
+  expect_equal(inside$r1, 1.2 + inside$upper * .08)
+  outside <- x[x$position == "outer_out", ]
+  expect_equal(outside$origin, c(2.4, 2.9, 3.8)[outside$level])
+  lollipops <- marks(p + geom_polarlollipop(align_zero = FALSE))
+  expect_equal(unique(lollipops$position), "outer_out")
+  expect_equal(lollipops$origin, c(2.4, 2.9, 3.8)[lollipops$level])
+  expect_true(all(lollipops$r1 >= lollipops$r0))
+})
+
+test_that("unsupported origins and placements cannot be requested by layer or manual", {
+  p <- polar_example(metrics = "score")
+  expect_error(p + geom_flower(origin = "center"), "origin|rim")
+  stack <- ggplot2::aes(stack = flag)
+  for (geom in list(geom_polarbar, geom_polarboxplot, geom_polarlollipop, geom_polarstackbar)) {
+    expect_error(p + geom(inner_in = TRUE), "inner_in")
+  }
+  for (geom in list(geom_polarbar, geom_polarboxplot)) {
+    expect_error(geom(inner_out = "yes"), "inner_out")
+    expect_error(p + geom(inner_out = FALSE, outer_out = FALSE), "inner_out|outer_out")
+    expect_error(p + geom(inner_out = FALSE, base_radius = .2), "base_radius|inner_out")
+    for (r in list(-.1, 2, 2.1, NA_real_, Inf, matrix(.5), c(.5, .8))) {
+      expect_error(p + geom(base_radius = r), "base_radius|inner_radius")
+    }
+    expect_error(p + geom(base_radius = .75, height = 1.5), "height")
+  }
+  expect_error(p + geom_polarstackbar(stack, outer_out = TRUE), "outer_out")
+  expect_error(p + geom_polarstackbar(stack, align_zero = TRUE), "align_zero")
+  expect_error(p + geom_polarstackbar(stack, base_radius = 0), "base_radius")
+  expect_error(p + geom_polarboxplot(base_radius = 0), "base_radius")
+  expect_error(p + geom_polarlollipop(inner_out = TRUE), "inner_out")
+  expect_error(p + geom_polarlollipop(base_radius = .5), "base_radius")
+  expect_error(flower_manual(path = "A", origin = "center"), "origin")
+  expect_error(polarstackbar_manual(path = "A", outer_out = TRUE), "outer_out")
+  expect_error(polarlollipop_manual(path = "A", inner_out = TRUE), "inner_out")
+  expect_error(polarboxplot_manual(path = "A", base_radius = 0), "base_radius")
+  expect_error(polarbar_manual(path = "A", inner_in = TRUE), "inner_in")
+})
+
+test_that("outward bars, stacks and lollipops reject negative lengths", {
+  p <- polar_example(metrics = "score")
+  for (geom in list(geom_polarbar, geom_polarlollipop)) {
+    expect_error(p + geom(ggplot2::aes(value = -score)), "non-negative|negative|outward")
+    expect_error(p + geom(ymin = -1), "ymin|non-negative")
+  }
+  expect_error(p + geom_polarbar() + polarbar_manual(path = "C", value = -1),
+               "non-negative|negative|outward")
+  expect_error(p + geom_polarstackbar(ggplot2::aes(stack = flag, value = -score)),
+               "non-negative|negative|outward")
+  expect_error(p + geom_polarstackbar(ggplot2::aes(stack = flag), ylim = c(-1, 40)),
+               "ylim|non-negative")
+  expect_error(p + geom_polarstackbar(ggplot2::aes(stack = flag), ymin = 1),
+               "ymin|outside|zero")
+  expect_error(p + geom_polarstackbar(ggplot2::aes(stack = flag), ymin = 1, show = FALSE),
+               "ymin|zero")
 })
 
 test_that("lollipop endpoints, box hinges, whiskers and outliers are in data units", {

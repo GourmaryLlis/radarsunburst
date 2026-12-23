@@ -11,16 +11,20 @@ overlay_tooltip <- function(mark) {
   paste0(title, "<br>Value: ", format_number(mark$value))
 }
 
-# Interpolate angle and radius separately. The Bezier control points are
-# inside the sector, so the two sides stay inside it even on very wide arcs.
+# Two cubic sides leave opposite ends of the sector arc and meet at the
+# tip. Trace the base back along the ring with the same sampling as blocks.
 petal_vertices <- function(m) {
   t <- seq(0, 1, length.out = 65L)
-  side <- 3 * t * (1 - t)
-  fraction <- .5 + (m$tip - .5) * t^3
-  delta <- .5 * m$curvature * side
-  theta <- m$start + (m$end - m$start) * c(fraction - delta, rev(fraction + delta))
-  r <- m$r0 + (m$r1 - m$r0) * (t^3 + side * m$bend)
-  r <- c(r, rev(r))
+  cubic <- function(a, b) 3 * t * (1 - t) * ((1 - t) * a + t * b) + t^3
+  progress <- cubic((1 - m$curvature) / 3, (2 + m$curvature) / 3)
+  radial <- cubic(2 * m$bend / 3, (1 + 2 * m$bend) / 3)
+  left <- m$tip * progress
+  right <- 1 - (1 - m$tip) * progress
+  span <- m$end - m$start
+  base <- seq(m$end, m$start, length.out = max(24L, ceiling(span * 60)))[-1L]
+  theta <- c(m$start + span * c(left, rev(right)[-1L]), base)
+  side <- m$r0 + (m$r1 - m$r0) * radial
+  r <- c(side, rev(side)[-1L], rep(m$r0, length(base)))
   data.frame(x = r * sin(theta), y = r * cos(theta))
 }
 

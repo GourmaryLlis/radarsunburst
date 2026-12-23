@@ -82,45 +82,61 @@ queues <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail),
                                     polar_value = reply)) +
   geom_radsun(stat = "echofalse", inner_radius = 1.6) + theme_radsun_classic()
 rates <- queues +
-  geom_flower(ylim = c(0, 100), curvature = .95, bend = .65) +
-  flower_manual(path1 = "Delivery", tip1 = .62, path2 = "Other", alpha2 = .6) +
-  geom_polarbar(aes(value = solved), align_zero = FALSE, ymin = 0, ymax = 100)
+  geom_flower(aes(value = solved), ylim = c(0, 100), height = 1.4) +
+  flower_manual(path1 = c("Delivery", "Delay", "Local"), tip1 = .65,
+                path2 = "Other", bend2 = .4) +
+  geom_polarbar(base_radius = .4, ymin = 0, ymax = 100)
 rates
 marks <- radsun_extract(ggplot_build(rates), "overlays")
-marks[marks$geom == "flower", c("path", "value", "r0", "r1")]
+marks[, c("geom", "path", "value", "r0", "r1")]
 ```
 
-The Delivery petal shows 85% answered in an hour. Its tip is 1.36 units
-from the centre. The outer bars use a separate measurement from the same
-rows. Other ends at the first ring, so its bar starts there. When a parent
-has children and some records stop early, those records get their own
-interval before the first child. Set `align_zero = TRUE` to put zero on a
-common outer circle. Signed stacks accumulate on opposite sides of zero.
+For Delivery, 85% of tickets received a reply within an hour. Its bar
+starts at radius 0.4 and ends at 0.4 + (1.6 - 0.4) * 0.85 = 1.42.
+Of the 120 local delays, 60 were solved within a day. That petal extends
+0.7 units beyond its sector. Its tip sits 65% of the way clockwise across
+the arc. Other ends at the first ring, so its petal begins there.
 
-For petals, `levels` selects depths and `origin = "rim"` starts outside the
-chosen sector. With `allow_overlap = FALSE`, rim petals clear the deepest
-descendant and centre petals stay inside the hole. `curvature` controls
-angular spread, `bend` moves the bend radially and `tip` shifts the apex
-clockwise. Use `flower_manual()` to set these controls, stroke, opacity,
-visibility or a statistic for any complete path. The most recent layer
-of the same kind receives each modifier.
+Each petal starts at the ends of the sector's outer arc and narrows to a
+single tip. `width` sets the fraction of the arc, `curvature` bends the
+sides, `bend` moves the bend radially and `tip` moves the apex clockwise.
+`levels` selects rings. By default only exposed arcs get petals. When
+some records stop at a parent, its petal uses those records and just the
+arc left free by its children. With `allow_overlap = TRUE`, a parent uses
+its entire arc and all its rows, so its petal can cover child sectors.
+Use `flower_manual()` to override shape, stroke, opacity, visibility or
+the statistic on any complete path. Each modifier affects the latest
+layer of the same kind.
+
+All scales grow outwards. Only bars may start at the centre. Set a
+positive `base_radius` smaller than `inner_radius` to draw bars, stacks
+or boxes from an inner circle. Stacks and inner boxes default to one
+quarter of `inner_radius`. Inner marks summarise each root. Outer bars,
+boxes and lollipops summarise each path end. Their scales use a shared
+outer circle by default. Choose `align_zero = FALSE` for each branch's
+own rim. Bars and lollipops need non-negative summaries and limits.
+Stacks need non-negative segments and a lower limit of zero.
 
 ```{r polar-positions, fig.show='hide'}
-queues + geom_flower(levels = 2, origin = "rim", stat = "p90") +
+queues + geom_flower(levels = 2, allow_overlap = TRUE, alpha = .35) +
   flower_manual(path = c("Delivery", "Delay"), fill = "coral", bend = .8)
-queues + geom_polarbar(inner_in = TRUE, outer_out = FALSE)
-queues + geom_polarlollipop(inner_out = TRUE, outer_out = FALSE, stat = "mean")
-queues + geom_polarboxplot(aes(value = solved), outliers = FALSE)
-queues + geom_polarstackbar(aes(stack = solved), stat = "n",
+queues + geom_polarbar(inner_out = TRUE)
+queues + geom_polarbar(base_radius = .4)
+queues + geom_polarbar(align_zero = FALSE)
+queues + geom_polarstackbar(aes(stack = solved), stat = "n", base_radius = .4,
                              stack_fills = c("0" = "#95BBC5", "100" = "#24405A"))
+queues + geom_polarboxplot(aes(value = solved), base_radius = .4)
+queues + geom_polarboxplot(aes(value = solved), outliers = FALSE)
+queues + geom_polarlollipop(stat = "mean", align_zero = FALSE)
 ```
 
 Map `polar_value` and `polar_stack` on the component to share mappings,
 or `value` and `stack` on a layer to override them. An unmapped layer uses
 the first metric when present. Without a measurement, bars, stacks,
-petals and lollipops count rows. Boxes require numeric observations.
-The installed `examples/polar.R` script includes a continuous example
-with different quartiles and visible outliers.
+petals and lollipops count rows. Stacks sum a mapped measurement by
+default. Boxes require numeric observations. The installed
+`examples/polar.R` script includes all eight layouts with continuous
+scores, distinct quartiles and visible outliers.
 
 ## Scales for sector appearance
 

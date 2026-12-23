@@ -10,9 +10,9 @@
 geom_polarbar(
   mapping = NULL,
   stat = NULL,
-  inner_in = FALSE,
-  inner_out = FALSE,
-  outer_out = TRUE,
+  base_radius = NULL,
+  inner_out = !is.null(base_radius),
+  outer_out = !isTRUE(inner_out),
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -32,10 +32,7 @@ geom_polarbar(
 geom_polarstackbar(
   mapping = NULL,
   stat = NULL,
-  inner_in = FALSE,
-  inner_out = FALSE,
-  outer_out = TRUE,
-  align_zero = TRUE,
+  base_radius = NULL,
   height = NULL,
   width = 0.8,
   show = TRUE,
@@ -55,9 +52,6 @@ geom_polarstackbar(
 geom_polarlollipop(
   mapping = NULL,
   stat = NULL,
-  inner_in = FALSE,
-  inner_out = FALSE,
-  outer_out = TRUE,
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -77,9 +71,9 @@ geom_polarlollipop(
 
 geom_polarboxplot(
   mapping = NULL,
-  inner_in = FALSE,
-  inner_out = FALSE,
-  outer_out = TRUE,
+  base_radius = NULL,
+  inner_out = !is.null(base_radius),
+  outer_out = !isTRUE(inner_out),
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -111,20 +105,26 @@ numeric vector returning one finite number. A callback can request
 \code{data}, \code{path}, \code{root} and \code{metric} by name. Defaults to the mean of
 mapped values, the sum for stacks, or counts without a measurement.}
 
-\item{inner_in, inner_out, outer_out}{Independent switches. Draw from the
-hole boundary towards the centre, from the centre out to the hole
-boundary, or outward from terminal sectors. A positive hole radius
-is needed for either inner option. Turn off outer_out for inner marks alone.}
+\item{base_radius}{Radius of the starting circle inside the first ring.
+Must be smaller than the chart's \code{inner_radius}. For inner bars the
+default is 0 (the centre). Stacks and inner boxes need a positive
+radius, defaulting to one quarter of \code{inner_radius}. The available
+height is \code{inner_radius - base_radius}.}
+
+\item{inner_out, outer_out}{For bars and boxes, select inner or outer marks.
+By default supplying \code{base_radius} selects inner marks, otherwise outer.
+Set both switches to TRUE to display both. Use \code{show} to hide marks.}
 
 \item{align_zero}{If TRUE all outer marks share a zero circle outside
 the deepest occupied ring. Signed data reserve room for negative values
 below zero. FALSE attaches the scale to each path's own end.}
 
-\item{height}{Positive radial distance for the value range. The default
-is the hole radius for centre layers, the outer edge of the selected
-ring for overlapping centre petals and 0.55 for outside layers.}
+\item{height}{Positive radial distance for the value range. Defaults to
+0.9 for petals, 0.55 for other outer marks, and the space from the
+starting circle to the first ring for inner marks.}
 
-\item{width}{Fraction of the sector used, greater than 0 and at most 1.}
+\item{width}{Fraction of the available arc used, greater than 0 and at
+most 1. Petals use the entire arc by default.}
 
 \item{show}{Logical default visibility. Combine FALSE with path-specific
 \code{show = TRUE} to draw only selected paths.}
@@ -140,11 +140,12 @@ ring for overlapping centre petals and 0.55 for outside layers.}
 \item{ylim, ymin, ymax}{Layer-specific finite increasing limits, supplied as
 a pair or individual bounds. By default the range includes zero and the
 displayed data. Values outside the limits are errors. Petals start at
-the lower limit. Bars and lollipops start at zero or the nearest bound.}
+the lower limit. Bars and lollipops require non-negative summaries and
+limits. Their baseline is zero or the supplied positive lower bound.}
 
 \item{stack_fills}{Colours in first appearance order or named for all
-observed stack groups. Positive and negative sums accumulate separately.
-Stack limits must contain zero and both cumulative extremes.}
+observed stack groups. Stack segments must be non-negative and the
+limits must include zero and every cumulative total.}
 
 \item{size}{Dot or outlier size in mm.}
 
@@ -164,12 +165,17 @@ each root. Outer marks summarise rows ending at the same complete path.
 When some rows stop at a parent with children, their marks occupy just
 the unpainted interval before its first child.
 }
+\details{
+Bars can start at the centre, at an inner circle or outside the sunburst.
+Stacks require a positive inner circle. Boxes use a positive inner circle
+or the outside. Lollipops are always outside. All scales grow outwards.
+}
 \examples{
 p <- radar_sunburst(radar_tickets, hierarchy = c("category", "issue"),
                     stat = "echofalse", inner_radius = 1.25)
-p + geom_polarbar(inner_in = TRUE, outer_out = FALSE)
-p + geom_polarstackbar(ggplot2::aes(stack = solved), align_zero = FALSE)
+p + geom_polarbar(inner_out = TRUE)
+p + geom_polarbar(base_radius = .4, outer_out = TRUE)
+p + geom_polarstackbar(ggplot2::aes(stack = solved), base_radius = .3)
 p + geom_polarlollipop(ggplot2::aes(value = reply), ylim = c(0, 100))
-p + geom_polarboxplot(ggplot2::aes(value = solved), inner_out = TRUE,
-                      outer_out = FALSE)
+p + geom_polarboxplot(ggplot2::aes(value = solved), base_radius = .3)
 }

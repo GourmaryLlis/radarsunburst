@@ -73,14 +73,16 @@ generated layer indices from a plot or ggplot_build() result.
 Use stat = NA to start empty or "echofalse" for pure sectors.
 \item Use \code{inner_radius} to set the first ring boundary, with or without a
 radar. Set \code{ylim} or individual \code{ymin} and \code{ymax} on each layer.
-\item \code{\link[=geom_flower]{geom_flower()}} adds petals to selected rings. \code{\link[=flower_manual]{flower_manual()}}
-changes their shape, paint and visibility by complete path.
+\item \code{\link[=geom_flower]{geom_flower()}} draws petals from the outer arcs of selected sectors.
+\code{\link[=flower_manual]{flower_manual()}} changes their shape, paint and visibility by complete path.
 \code{\link[=scale_flower_manual]{scale_flower_manual()}} and \code{\link[=algorithm_flower_manual]{algorithm_flower_manual()}} set their values.
-\item \code{\link[=geom_polarbar]{geom_polarbar()}}, \code{\link[=geom_polarstackbar]{geom_polarstackbar()}}, \code{\link[=geom_polarlollipop]{geom_polarlollipop()}} and
-\code{\link[=geom_polarboxplot]{geom_polarboxplot()}} draw inside the first ring or outside terminal
-paths. Set \code{align_zero = FALSE} to follow shorter paths. Map \code{value}
-and \code{stack} in the layer and inspect \code{radsun_extract(p, "overlays")}.
-Run the six examples in \code{system.file("examples", "polar.R", package = "radarsunburst")}.
+\item \code{\link[=geom_polarbar]{geom_polarbar()}} starts at the centre, an inner circle or the outer rim.
+\code{\link[=geom_polarstackbar]{geom_polarstackbar()}} starts on an inner circle, \code{\link[=geom_polarlollipop]{geom_polarlollipop()}}
+on the rim and \code{\link[=geom_polarboxplot]{geom_polarboxplot()}} on either. Set the inner circle
+with \code{base_radius}. All scales grow outwards. Set \code{align_zero = FALSE}
+on outer layers to follow shorter paths. Map \code{value} and \code{stack} in the
+layer and inspect \code{radsun_extract(p, "overlays")}. Run the eight examples
+in \code{system.file("examples", "polar.R", package = "radarsunburst")}.
 \item \code{\link[=radius_root_manual]{radius_root_manual()}} sets angles. \code{\link[=order_root_manual]{order_root_manual()}} orders roots.
 Use \code{\link[=radius_layer1_manual]{radius_layer1_manual()}} and \code{\link[=order_layer1_manual]{order_layer1_manual()}} for children,
 \code{\link[=radius_layer2_manual]{radius_layer2_manual()}} and \code{\link[=order_layer2_manual]{order_layer2_manual()}} for grandchildren,

@@ -109,43 +109,51 @@ table. In a fresh R session, run `example("radarsunburst")` for both examples.
 
 ## Petals, bars, lollipops and boxes
 
-![Six views of a simulated monitoring dataset, showing different inner and outer layers](docs/figures/polar.png)
+![Eight outward layouts for the same simulated monitoring visits](docs/figures/polar.png)
 
-[Run the six examples](inst/examples/polar.R). Each row is a monitoring
-visit. South and Hill have no station breakdown. Their outer bars and
-lollipops start at the region rim. Their stacks and boxes use the same
-reference circle as the stations. The score scale runs from 0 to 100.
+[Run the eight examples](inst/examples/polar.R) or
+[inspect the curved petal bases](docs/figures/petals.png).
+Each petal shows the mean score for one round in one region. Its base
+follows the full outer arc of that cell. The other charts group the same
+180 visits by region and station. South and Hill have no station breakdown.
 
-The same layers work with the ticket table. Here the petals show the share
-answered within an hour and the outer bars show the share solved in a day.
+| Layer | Allowed starting positions, all growing outwards |
+| --- | --- |
+| `geom_flower()` | The outer arc of a sector on any selected ring |
+| `geom_polarbar()` | Centre, inner circle or outer rim |
+| `geom_polarstackbar()` | Inner circle |
+| `geom_polarboxplot()` | Inner circle or outer rim |
+| `geom_polarlollipop()` | Outer rim |
+
+`inner_radius` sets the first sunburst boundary even with the radar hidden.
+For bars and boxes the default is the outer rim. Set `base_radius` to start
+on an inner circle, or use `base_radius = 0` for bars from the centre.
+The outer scale starts at the deepest ring by default. Use `align_zero = FALSE`
+to follow each branch to its own end, as in the outer bars and lollipops above.
+
+Here the petals show the share of tickets solved within a day at each path
+end. The inner bars show the share answered within an hour for each category.
 
 ```r
-library(ggplot2)
-library(radarsunburst)
-p <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail))) +
-  geom_radsun(stat = "echofalse", inner_radius = 1.6) +
-  theme_radsun_classic()
-q <- p +
-  geom_flower(aes(value = reply), ylim = c(0, 100), curvature = .9) +
-  flower_manual(path1 = "Delivery", bend1 = .75, path2 = "Other", tip2 = .6) +
-  geom_polarbar(aes(value = solved), ymin = 0, ymax = 100, align_zero = FALSE)
-q
-radsun_extract(q, "overlays")[, c("geom", "path", "value", "baseline", "r1")]
+queues <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail),
+                                    polar_value = reply)) +
+  geom_radsun(stat = "echofalse", inner_radius = 1.6) + theme_radsun_classic()
+rates <- queues +
+  geom_flower(aes(value = solved), ylim = c(0, 100), height = 1.4) +
+  flower_manual(path1 = c("Delivery", "Delay", "Local"), tip1 = .65,
+                path2 = "Other", bend2 = .4) +
+  geom_polarbar(base_radius = .4, ymin = 0, ymax = 100)
+rates
+radsun_extract(rates, "overlays")[, c("geom", "path", "value", "r0", "r1")]
 ```
 
-- `inner_radius` sets the first boundary even with a hidden radar. A visible
-  radar fills that space by default. Each layer has its own value limits.
-- Select flower rings with `levels = c(1, 2)` or `"all"`. Use `origin = "rim"`
-  for outside petals. Set `allow_overlap = TRUE` to let them cover sectors.
-  Use `show = FALSE` then `flower_manual(path = "Delivery", show = TRUE)`
-  to draw a single petal. See `?flower_manual` for shape, colour and statistics.
-- All four polar geoms have independent switches for `inner_in` (towards
-  the centre), `inner_out` (from the centre) and `outer_out` (outside,
-  on by default). Set `outer_out = FALSE` for inner marks alone.
-- Add `geom_polarstackbar(aes(stack = solved))` to count tickets by outcome,
-  `geom_polarlollipop(aes(value = reply))` to show a mean, or
-  `geom_polarboxplot(aes(value = solved))` to summarise raw observations.
-  For stacks, mapping a numeric value changes the default from count to sum.
+- Select flower rings with `levels`. By default, only exposed arcs get
+  petals. Use `allow_overlap = TRUE` to draw across child sectors.
+  Add `geom_flower(show = FALSE) + flower_manual(path = "Other", show = TRUE)`
+  to draw a single petal. See `?flower_manual` for per-path settings.
+- Give stacks a group with `aes(stack = shift)`. Without a measurement
+  they count rows. With a measurement they sum it. Boxes need raw numeric
+  observations. Bars, stacks and lollipops need non-negative summaries.
   See `?geom_polarbar` for positioning and `?polarbar_manual` for overrides.
 
 ## Which pathways contribute to enriched gene sets?
