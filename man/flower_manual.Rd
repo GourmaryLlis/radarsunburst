@@ -40,7 +40,8 @@ polarboxplot_manual(...)
 with numbered paths. All geoms accept show, width, height, fill (fil),
 color (colour, col), alpha, linewidth and linetype. Flowers also accept
 curvature, bend and tip. Use size for lollipops and boxes, coef and
-outliers for boxes. Set stat for any layer except boxes, or value for
+outliers for boxes. Lollipops also accept length (value), shape,
+point_color, point_fill, point_alpha and point_stroke. Set stat for any layer except boxes, or value for
 single measurements (petals, bars, lollipops). A fixed value takes
 priority over stat. Apply layer-wide positioning, limits and stack
 palettes on the geom. Only selected levels and positions are affected.}
@@ -56,7 +57,8 @@ A plot modifier. The target layer must already be on the plot.
 }
 \description{
 Each modifier updates the most recent layer of its kind. Only the supplied
-fields change. A path override wins over the layer default. The flower
+fields change. For styles, path overrides take precedence over global
+manual fields, then lists, mapped columns and scalar defaults. The flower
 aliases accept the same arguments, so shape and paint can change together.
 By default \code{\link[=geom_flower]{geom_flower()}} uses only exposed arcs. To change a petal on
 a parent fully covered by its children, set \code{allow_overlap = TRUE} on

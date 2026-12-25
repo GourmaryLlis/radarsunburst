@@ -42,8 +42,16 @@ overlay_vertices <- function(m, index) {
     xy$id <- paste(index, suffix)
     xy$tooltip <- tooltip
     xy$part <- part
+    xy$shape <- match(m$shape, c("circle", "square", "diamond", "triangle")) + 20L
     for (field in c("fill", "color", "linewidth", "linetype", "alpha", "size")) {
       xy[[field]] <- m[[field]]
+    }
+    if (part == "dot") {
+      xy$color <- m$point_color
+      xy$fill <- m$point_fill
+      xy$alpha <- m$point_alpha
+      xy$linewidth <- m$point_stroke
+      xy$linetype <- "solid"
     }
     xy
   }
@@ -78,7 +86,7 @@ overlay_colour <- function(colour, alpha) {
                  maxColorValue = 255)
 }
 
-overlay_layers <- function(marks) {
+overlay_layers <- function(marks, extent) {
   layers <- list()
   for (i in unique(marks$layer)) {
     idx <- which(marks$layer == i)
@@ -97,10 +105,36 @@ overlay_layers <- function(marks) {
         dot = {
           d$stroke <- d$linewidth
           fixed_layers(role, ggplot2::geom_point, d, NULL,
-                       c("fill", "colour", "size", "stroke"), shape = 21)
+                       c("fill", "colour", "size", "stroke", "shape"))
         })
       layers <- c(layers, component)
     }
+    if (any(marks$zero_line[idx])) layers <- c(layers, zero_layer(marks[idx, , drop = FALSE], extent))
   }
   layers
+}
+
+# Join touching arcs at a common radius so dashed lines have no seams
+# between neighbouring sectors. Aligned scales use the full chart span.
+zero_layer <- function(marks, extent) {
+  d <- marks[!duplicated(marks$id), , drop = FALSE]
+  if (d$align_zero[1L] || (d$position[1L] == "inner_out" && length(unique(d$baseline)) == 1L)) {
+    d <- d[1L, , drop = FALSE]
+    d$raw_start <- extent[1L]
+    d$raw_end <- extent[2L]
+  }
+  d <- d[order(d$raw_start), , drop = FALSE]
+  separate <- abs(diff(d$baseline)) > 1e-10 |
+    abs(d$raw_start[-1L] - d$raw_end[-nrow(d)]) > 1e-10
+  pieces <- split(seq_len(nrow(d)), cumsum(c(TRUE, separate)))
+  xy <- do.call(rbind, lapply(pieces, function(i) {
+    vertices <- overlay_arc(d$raw_start[min(i)], d$raw_end[max(i)], d$baseline[i[1L]])
+    vertices$id <- i[1L]
+    vertices$tooltip <- ""
+    vertices
+  }))
+  list(radsun_geom("zero_line", ggplot2::geom_path, xy, ggplot2::aes(group = .data$id),
+                   colour = overlay_colour(d$zero_color[1L], d$zero_alpha[1L]),
+                   linewidth = d$zero_linewidth[1L], linetype = d$zero_linetype[1L],
+                   show.legend = FALSE))
 }

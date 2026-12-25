@@ -58,14 +58,22 @@
 #' * Use `inner_radius` to set the first ring boundary, with or without a
 #'   radar. Set `ylim` or individual `ymin` and `ymax` on each layer.
 #' * [geom_flower()] draws petals from the outer arcs of selected sectors.
-#'   [flower_manual()] changes their shape, paint and visibility by complete path.
+#'   Use `levels = "all", allow_overlap = TRUE` to include arcs covered by
+#'   child sectors. Overlap applies to the whole layer. [flower_manual()]
+#'   changes shape, paint and visibility by complete path.
 #'   [scale_flower_manual()] and [algorithm_flower_manual()] set their values.
 #' * [geom_polarbar()] starts at the centre, an inner circle or the outer rim.
 #'   [geom_polarstackbar()] starts on an inner circle, [geom_polarlollipop()]
-#'   on the rim and [geom_polarboxplot()] on either. Set the inner circle
-#'   with `base_radius`. All scales grow outwards. Set `align_zero = FALSE`
-#'   on outer layers to follow shorter paths. Map `value` and `stack` in the
-#'   layer and inspect `radsun_extract(p, "overlays")`. Run the eight examples
+#'   on the rim and [geom_polarboxplot()] on either. All grow outwards.
+#'   Set `base_radius` to zero for the centre, a positive radius for an
+#'   inner circle, -1 for the rim or -1.2 for a gap of 0.2. Outer layers
+#'   share a zero circle unless `align_zero = FALSE`. A grey dashed line
+#'   marks zero on aligned or raised scales that include zero.
+#' * All five layers can use the original rows or their own `df` matched
+#'   by hierarchy. Map `value` for repeated measurements, `stack` for groups,
+#'   or `metrics` in `aes()` for stacks stored in separate columns.
+#'   Use `stat` for values and `style_stat` for mapped styles.
+#'   Inspect `radsun_extract(p, "overlays")`. Run the eight CSV examples
 #'   in `system.file("examples", "polar.R", package = "radarsunburst")`.
 #' * [radius_root_manual()] sets angles. [order_root_manual()] orders roots.
 #'   Use [radius_layer1_manual()] and [order_layer1_manual()] for children,

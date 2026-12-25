@@ -1,7 +1,8 @@
 #' Change petals and polar marks globally or by complete path
 #'
 #' Each modifier updates the most recent layer of its kind. Only the supplied
-#' fields change. A path override wins over the layer default. The flower
+#' fields change. For styles, path overrides take precedence over global
+#' manual fields, then lists, mapped columns and scalar defaults. The flower
 #' aliases accept the same arguments, so shape and paint can change together.
 #' By default [geom_flower()] uses only exposed arcs. To change a petal on
 #' a parent fully covered by its children, set `allow_overlap = TRUE` on
@@ -13,7 +14,8 @@
 #'   with numbered paths. All geoms accept show, width, height, fill (fil),
 #'   color (colour, col), alpha, linewidth and linetype. Flowers also accept
 #'   curvature, bend and tip. Use size for lollipops and boxes, coef and
-#'   outliers for boxes. Set stat for any layer except boxes, or value for
+#'   outliers for boxes. Lollipops also accept length (value), shape,
+#'   point_color, point_fill, point_alpha and point_stroke. Set stat for any layer except boxes, or value for
 #'   single measurements (petals, bars, lollipops). A fixed value takes
 #'   priority over stat. Apply layer-wide positioning, limits and stack
 #'   palettes on the geom. Only selected levels and positions are affected.
@@ -88,14 +90,11 @@ overlay_manual <- function(kind, dots) {
   if (!length(keys) || any(!nzchar(keys))) {
     stop("Supply named style or path arguments to ", kind, "_manual().", call. = FALSE)
   }
-  allowed <- c("show", "width", "height", "fill", "color", "alpha", "linewidth", "linetype",
-               if (kind == "flower") c("curvature", "bend", "tip"),
-               if (kind %in% c("polarlollipop", "polarboxplot")) "size",
-               if (kind == "polarboxplot") c("coef", "outliers") else "stat",
+  allowed <- c(overlay_fields(kind), if (kind != "polarboxplot") "stat",
                if (!kind %in% c("polarboxplot", "polarstackbar")) "value")
   fields <- sub("[0-9]+$", "", keys)
   suffix <- substring(keys, nchar(fields) + 1L)
-  fields[fields %in% c("col", "colour")] <- "color"
+  fields <- overlay_keys(fields, kind)
   fields[fields == "fil"] <- "fill"
   updates <- list()
   for (key in unique(suffix)) {
@@ -125,7 +124,12 @@ update_overlays <- function(layers, rule, nodes) {
   i <- max(idx)
   for (update in rule$value$updates) {
     if (is.null(update$path)) {
-      layers[[i]]$options[names(update$fields)] <- update$fields
+      keys <- names(update$fields)
+      layers[[i]]$options[keys] <- update$fields
+      layers[[i]]$lists[keys] <- NULL
+      styles <- intersect(keys, overlay_fields(kind))
+      layers[[i]]$mapping[styles] <- NULL
+      layers[[i]]$style_stat[styles] <- NULL
     } else {
       id <- path_id(update$path)
       if (!id %in% nodes$id) {

@@ -233,7 +233,10 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
   nodes <- style_nodes(nodes, rules$nodes)
   p <- block_layers(nodes, sunburst_radii, blocks_colors, border_colour, border_width,
                     z, channel_names, rules$nodes)
-  if (length(rules$overlays)) p <- c(p, overlay_layers(s$overlays))
+  if (length(rules$overlays)) {
+    extent <- range(s$nodes$start, s$nodes$end)
+    p <- c(p, overlay_layers(s$overlays, extent))
+  }
   labels <- sector_text_data(nodes, sunburst_radii, nodes$size, min_label_size,
                              nodes$angle, panel_radius)
   if (nrow(labels)) {
@@ -400,7 +403,10 @@ render_chart <- function(s, metric_labels, show_metric_labels, blocks_colors, gr
 # aes() so neither label nor border colours consume discrete palette slots.
 fixed_layers <- function(role, geom, data, mapping, fields, ..., show.legend = FALSE) {
   keys <- lapply(data[fields], function(x) match(x, unique(x)))
-  groups <- split(data, interaction(keys, drop = TRUE))
+  # Independent mapped styles can have thousands of theoretical combinations.
+  # Split only on tuples actually present in the data.
+  tuples <- do.call(paste, c(unname(keys), sep = ":"))
+  groups <- split(data, match(tuples, unique(tuples)))
   unname(lapply(groups, function(rows) {
     style <- as.list(rows[1L, fields, drop = FALSE])
     do.call(radsun_geom, c(list(role, geom, rows, mapping, show.legend = show.legend, ...), style))

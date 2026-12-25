@@ -2,14 +2,23 @@
 
 * Set the first ring and inner plot size with `inner_radius`, including
   when the radar is hidden. Use `ylim` or individual `ymin` and `ymax`.
-* Add `geom_flower()` with a curved base on each exposed sector arc,
-  optional overlap with child sectors, and per-path shape, colour and statistics.
+* Add `geom_flower()` with a curved base on each exposed sector arc.
+  Choose rings with `levels` and allow petals to cover child sectors with
+  the layer-wide `allow_overlap` switch. Set shape, colour and statistics by path.
 * Draw bars from the centre, an inner circle or the outer rim. Draw stacks
   from an inner circle, lollipops from the rim and boxplots from either.
-  All scales grow outwards. Use `base_radius` to size the inner circle
-  and `align_zero` to align outer marks across branches of different depths.
-  Map current rows with `aes(value = ..., stack = ...)` and inspect results
-  with `radsun_extract(p, "overlays")`.
+  Use `base_radius = 0` for the centre, a positive radius for the inner circle,
+  `-1` for the rim or `-1.2` for a gap of 0.2. Outer layers share a scale
+  by default. Use `align_zero = FALSE` to follow branch ends. A customisable
+  grey dashed line marks zero on aligned or raised outer scales that include it.
+* Supply `df` to any of the five layers to match a separate table by path.
+  Map repeated observations with `aes(value = ...)`. Numeric summaries
+  default to the mean. Stacks accept groups or `aes(metrics = c(...))`.
+  Boxes accept raw observations or five summaries with `stat = "identity"`.
+* Set styles with lists or `aes()`. Use `style_stat` to summarise point size,
+  colour or other styles independently of the values. Inspect results with
+  `radsun_extract(p, "overlays")`. See the eight examples in `examples/polar.R`
+  and their input data in `extdata/visits.csv`.
 
 # radarsunburst 0.7.1
 

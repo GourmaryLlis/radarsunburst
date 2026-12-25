@@ -78,14 +78,13 @@ inner marks. `ylim` or individual `ymin` and `ymax` set data limits on the
 component or on each new layer separately.
 
 ```{r petals}
-queues <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail),
-                                    polar_value = reply)) +
+queues <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail))) +
   geom_radsun(stat = "echofalse", inner_radius = 1.6) + theme_radsun_classic()
 rates <- queues +
   geom_flower(aes(value = solved), ylim = c(0, 100), height = 1.4) +
   flower_manual(path1 = c("Delivery", "Delay", "Local"), tip1 = .65,
                 path2 = "Other", bend2 = .4) +
-  geom_polarbar(base_radius = .4, ymin = 0, ymax = 100)
+  geom_polarbar(aes(value = reply), base_radius = .4, ymin = 0, ymax = 100)
 rates
 marks <- radsun_extract(ggplot_build(rates), "overlays")
 marks[, c("geom", "path", "value", "r0", "r1")]
@@ -102,41 +101,140 @@ single tip. `width` sets the fraction of the arc, `curvature` bends the
 sides, `bend` moves the bend radially and `tip` moves the apex clockwise.
 `levels` selects rings. By default only exposed arcs get petals. When
 some records stop at a parent, its petal uses those records and just the
-arc left free by its children. With `allow_overlap = TRUE`, a parent uses
-its entire arc and all its rows, so its petal can cover child sectors.
+arc left free by its children. With `levels = "all", allow_overlap = TRUE`,
+each parent uses its entire arc and all its rows, so a petal can cover
+child sectors. The overlap setting applies to the whole layer.
 Use `flower_manual()` to override shape, stroke, opacity, visibility or
 the statistic on any complete path. Each modifier affects the latest
 layer of the same kind.
 
-All scales grow outwards. Only bars may start at the centre. Set a
-positive `base_radius` smaller than `inner_radius` to draw bars, stacks
-or boxes from an inner circle. Stacks and inner boxes default to one
-quarter of `inner_radius`. Inner marks summarise each root. Outer bars,
-boxes and lollipops summarise each path end. Their scales use a shared
-outer circle by default. Choose `align_zero = FALSE` for each branch's
-own rim. Bars and lollipops need non-negative summaries and limits.
-Stacks need non-negative segments and a lower limit of zero.
+### Choose where the scale starts
 
-```{r polar-positions, fig.show='hide'}
-queues + geom_flower(levels = 2, allow_overlap = TRUE, alpha = .35) +
-  flower_manual(path = c("Delivery", "Delay"), fill = "coral", bend = .8)
-queues + geom_polarbar(inner_out = TRUE)
-queues + geom_polarbar(base_radius = .4)
-queues + geom_polarbar(align_zero = FALSE)
-queues + geom_polarstackbar(aes(stack = solved), stat = "n", base_radius = .4,
-                             stack_fills = c("0" = "#95BBC5", "100" = "#24405A"))
-queues + geom_polarboxplot(aes(value = solved), base_radius = .4)
-queues + geom_polarboxplot(aes(value = solved), outliers = FALSE)
-queues + geom_polarlollipop(stat = "mean", align_zero = FALSE)
+The installed CSV contains 180 simulated monitoring visits. A missing
+station in South or Hill means the branch ends at the region. All other
+branches end at a station. The same observations can supply one inner
+mark for each region or one outer mark for each terminal path.
+
+```{r visits}
+file <- system.file("extdata", "visits.csv", package = "radarsunburst")
+visits <- read.csv(file, na.strings = c("", "NA"))
+head(visits)
+regions <- ggplot(visits, aes(hierarchy = c(region, station))) +
+  geom_radsun(stat = "echofalse", inner_radius = 1.6) +
+  theme_radsun_classic()
 ```
 
-Map `polar_value` and `polar_stack` on the component to share mappings,
-or `value` and `stack` on a layer to override them. An unmapped layer uses
-the first metric when present. Without a measurement, bars, stacks,
-petals and lollipops count rows. Stacks sum a mapped measurement by
-default. Boxes require numeric observations. The installed
-`examples/polar.R` script includes all eight layouts with continuous
-scores, distinct quartiles and visible outliers.
+All scales grow outwards. Zero starts an ordinary bar at the centre. A
+positive `base_radius` below `inner_radius` starts bars, stacks or boxes on
+an inner circle. Stacks default to one quarter of `inner_radius`. Bars,
+boxes and lollipops default to `base_radius = -1`, the outer rim. With
+`base_radius = -1.2`, the scale starts 0.2 units farther out. Values
+strictly between -1 and zero are invalid. Bars and lollipops need
+non-negative summaries and limits. Stacks need non-negative segments
+and a lower limit of zero.
+
+```{r polar-positions, fig.show='hide'}
+regions + geom_polarbar(aes(value = score), base_radius = 0)
+regions + geom_polarbar(aes(value = score), base_radius = .4)
+regions + geom_polarbar(aes(value = score), base_radius = -1, align_zero = FALSE)
+```
+
+Outer layers share the deepest ring by default. Set `align_zero = FALSE`
+to follow each branch end. The alias `zero_align` works too. When zero
+is in range, an outer scale shows a grey dashed line by default if
+`align_zero = TRUE` or `base_radius < -1`. Set `zero_line = FALSE` to
+hide it. With separate baselines the line follows each path's arc.
+
+### Make stacks from groups or columns
+
+With one row per visit, count each shift within each region. North has
+21 early and 9 late visits. To average scores by shift, map
+`aes(stack = shift, value = score)`. Choose `stat = "sum"` for totals.
+
+```{r stacks, fig.show='hide'}
+regions + geom_polarstackbar(aes(stack = shift), base_radius = .45)
+shifts <- as.data.frame.matrix(table(visits$region, visits$shift))
+shifts$region <- rownames(shifts)
+shifts
+regions + geom_polarstackbar(aes(metrics = c(Early, Late)), df = shifts,
+                             stat = "identity", base_radius = .45)
+```
+
+The second plot reads a separate table with one value per segment. The
+two columns give the same counts as the first plot. `stat = "identity"`
+checks that each group has just one value. A numeric stack with repeated
+rows takes the mean within each segment by default.
+
+### Make boxes from observations or five summaries
+
+```{r polar-boxes, fig.show='hide'}
+regions + geom_polarboxplot(aes(value = score), base_radius = .35)
+boxes <- regions +
+  geom_polarboxplot(aes(value = score), base_radius = -1.1, align_zero = TRUE,
+                    zero_color = "#B3B3B3", zero_linewidth = .4,
+                    zero_linetype = "dashed", zero_alpha = 1)
+boxes
+summary_rows <- radsun_extract(boxes, "overlays")
+summary_rows[, c("path", "whisker_min", "lower", "middle", "upper", "whisker_max")]
+```
+
+Inner boxes pool observations by region. The outer box at North/N2
+uses ten scores. The box extends from 63.75 to 80.25 with a median of
+73.5. Both extremes, 56 and 97, lie within 1.5 interquartile ranges of
+the hinges, so the whiskers reach them. With only one observation all
+five positions coincide. To use an existing summary table, map the
+whiskers as `ymin` and `ymax` **inside** `aes()`. Bounds outside `aes()`
+set the scale. Here `quantile()` supplies the five values for North/N2.
+Its minimum and maximum are valid whiskers because this station has no
+outliers.
+
+```{r box-summary, fig.show='hide'}
+n2 <- subset(visits, station == "N2")
+five <- unique(n2[c("region", "station")])
+five[c("lo", "q1", "med", "q3", "hi")] <- as.list(quantile(n2$score))
+five
+regions + geom_polarboxplot(
+  aes(ymin = lo, lower = q1, middle = med, upper = q3, ymax = hi),
+  df = five, stat = "identity", base_radius = -1, ylim = c(0, 100)
+)
+```
+
+### Use a second table and control lollipop points independently
+
+Any of the five layers can use `df`. Matching uses the hierarchy in the
+base plot, so the layer can omit paths, reorder rows or supply repeated
+observations without changing angles. Inner layers need only the root.
+For differently named columns, use a local mapping such as
+`aes(hierarchy = c(area, site), value = score)`. An outer layer needs a
+valid terminal path. Unknown labels and skipped levels are errors.
+Map measurements from the second table explicitly.
+
+```{r stems}
+stems <- regions +
+  geom_polarlollipop(aes(value = score, size = score / 25), df = n2,
+                     stat = "p90", style_stat = list(size = "mean"),
+                     point_fill = list("North/N2" = "#C45436"),
+                     point_color = "white", point_stroke = .4, shape = "diamond",
+                     color = "#24405A", linewidth = .6, alpha = .9,
+                     base_radius = -1, ylim = c(0, 100))
+stems
+radsun_extract(stems, "overlays")[, c("path", "value", "size")]
+```
+
+The stem uses the 90th percentile of those ten scores, 83.5. The size
+uses their mean, 73.1, divided by 25. For one value per path, use
+`stat = "identity"`. `length` is an alias for `value` on a lollipop.
+Numeric mappings default to the mean and text or logical styles to
+the most common value. A numeric colour mapping produces a gradient.
+For a fixed setting, supply a single value, a list in display order or
+a named list keyed by path. Manual rules take precedence.
+
+To share column mappings on the original rows, put `polar_value` and
+`polar_stack` in the base `aes()`. An unmapped value can use the first
+radar metric on bars, petals, boxes or lollipops. With no measurement,
+bars, stacks, petals and lollipops count rows. See
+`system.file("examples", "polar.R", package = "radarsunburst")` for all
+eight layouts.
 
 ## Scales for sector appearance
 
@@ -240,20 +338,21 @@ p
 
 ## Add the legacy layout as a ggplot2 component
 
-Use a wide input table. `metrics` names the numeric radar axes in clockwise
-order from the top; `group` names the radar profile identifier; `hierarchy`
-names the category levels from inner to outer. These are column-name strings,
-not x/y aesthetic mappings. The same core powers both plotting interfaces.
+Use a wide input table. In `aes()`, `metrics` names the numeric radar axes
+in clockwise order from the top and `hierarchy` lists the category levels
+from inner to outer. Set `group` on the component to identify the profiles
+in this legacy layout.
 
 ```{r component}
-component <- ggplot2::ggplot(d) +
-  geom_radsun(orientation = "horizontal", metrics = metrics, group = "series", hierarchy = hierarchy) +
+legacy <- ggplot2::aes(metrics = metrics, hierarchy = hierarchy)
+component <- ggplot2::ggplot(d, legacy) +
+  geom_radsun(orientation = "horizontal", group = "series") +
   theme_radar_sunburst() + ggplot2::labs(title = "A composable interface")
 component
 stopifnot(identical(attr(component, "radar_sunburst_summary"), s))
 
 explicit <- ggplot2::ggplot() +
-  geom_radsun(orientation = "horizontal", data = d, metrics = metrics, group = "series", hierarchy = hierarchy) +
+  geom_radsun(mapping = legacy, data = d, orientation = "horizontal", group = "series") +
   ggplot2::theme_minimal()
 ```
 

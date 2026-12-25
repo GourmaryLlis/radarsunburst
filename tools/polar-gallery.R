@@ -7,7 +7,7 @@ titles <- c("Petals", "Bars from the centre", "Bars from a circle", "Outer bars"
 details <- c("Mean score by region and round", "Mean score by region",
              "Same scores, starting at radius 0.5", "Mean score at each path end",
              "Early (light) and late (dark) visits", "Score distribution by region",
-             "Final paths with a shared scale", "90th percentile at each path end")
+             "Shared zero line beyond the rim", "Length shows p90, size shows mean")
 render_polar_gallery <- function(path) {
   grDevices::png(path, width = 2480, height = 1320, res = 132, type = "cairo", bg = "white")
   on.exit(grDevices::dev.off())

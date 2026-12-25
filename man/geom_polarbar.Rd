@@ -10,9 +10,7 @@
 geom_polarbar(
   mapping = NULL,
   stat = NULL,
-  base_radius = NULL,
-  inner_out = !is.null(base_radius),
-  outer_out = !isTRUE(inner_out),
+  base_radius = -1,
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -26,7 +24,16 @@ geom_polarbar(
   ymin = NULL,
   ymax = NULL,
   colour = NULL,
-  col = NULL
+  col = NULL,
+  df = NULL,
+  style_stat = list(),
+  value = NULL,
+  zero_align = NULL,
+  zero_line = NULL,
+  zero_color = "#B3B3B3",
+  zero_linewidth = 0.4,
+  zero_linetype = "dashed",
+  zero_alpha = 1
 )
 
 geom_polarstackbar(
@@ -46,12 +53,20 @@ geom_polarstackbar(
   ymin = NULL,
   ymax = NULL,
   colour = NULL,
-  col = NULL
+  col = NULL,
+  df = NULL,
+  style_stat = list(),
+  zero_line = NULL,
+  zero_color = "#B3B3B3",
+  zero_linewidth = 0.4,
+  zero_linetype = "dashed",
+  zero_alpha = 1
 )
 
 geom_polarlollipop(
   mapping = NULL,
   stat = NULL,
+  base_radius = -1,
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -66,14 +81,28 @@ geom_polarlollipop(
   ymin = NULL,
   ymax = NULL,
   colour = NULL,
-  col = NULL
+  col = NULL,
+  df = NULL,
+  style_stat = list(),
+  value = NULL,
+  length = NULL,
+  zero_align = NULL,
+  point_color = NULL,
+  point_fill = NULL,
+  point_alpha = NULL,
+  point_stroke = NULL,
+  shape = "circle",
+  zero_line = NULL,
+  zero_color = "#B3B3B3",
+  zero_linewidth = 0.4,
+  zero_linetype = "dashed",
+  zero_alpha = 1
 )
 
 geom_polarboxplot(
   mapping = NULL,
-  base_radius = NULL,
-  inner_out = !is.null(base_radius),
-  outer_out = !isTRUE(inner_out),
+  base_radius = -1,
+  stat = "boxplot",
   align_zero = TRUE,
   height = NULL,
   width = 0.8,
@@ -90,34 +119,42 @@ geom_polarboxplot(
   ymin = NULL,
   ymax = NULL,
   colour = NULL,
-  col = NULL
+  col = NULL,
+  df = NULL,
+  style_stat = list(),
+  zero_align = NULL,
+  zero_line = NULL,
+  zero_color = "#B3B3B3",
+  zero_linewidth = 0.4,
+  zero_linetype = "dashed",
+  zero_alpha = 1
 )
 }
 \arguments{
-\item{mapping}{Optional ggplot2 aes() evaluated on the original rows.
-Map \code{value} or \code{polar_value} to a finite numeric vector. The first
-metric is used if omitted. Boxes need observations. Other layers can
-count records. Stacks also require \code{stack} or \code{polar_stack} identifying
-each segment. Use \code{polar_value} and \code{polar_stack} for inherited mappings.}
+\item{mapping}{A ggplot2 aes() evaluated on this layer's rows. Map
+\code{value} (alias \code{polar_value}) to a numeric column or expression.
+With original data the first base metric is a fallback for bars,
+boxes and lollipops. Stacks use \code{stack} (alias \code{polar_stack}) with an
+optional \code{value} for long data, or \code{metrics = c(a, b)} for wide data.
+With only \code{stack}, each segment counts records. Styles summarise
+once per root for stacks. For other marks they use the value's rows.}
 
-\item{stat}{A statistic from \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} or a function of one
-numeric vector returning one finite number. A callback can request
-\code{data}, \code{path}, \code{root} and \code{metric} by name. Defaults to the mean of
-mapped values, the sum for stacks, or counts without a measurement.}
+\item{stat}{Summary as in \code{\link[=geom_flower]{geom_flower()}}. Numeric values default to the
+mean, counts to n. For boxes use \code{"boxplot"} on raw observations or
+\code{"identity"} with one row per path and all five ordered fields in
+\code{aes(ymin = lo, lower = q1, middle = med, upper = q3, ymax = hi)}.
+These aesthetics supply whiskers and hinges, distinct from scale limits.}
 
-\item{base_radius}{Radius of the starting circle inside the first ring.
-Must be smaller than the chart's \code{inner_radius}. For inner bars the
-default is 0 (the centre). Stacks and inner boxes need a positive
-radius, defaulting to one quarter of \code{inner_radius}. The available
-height is \code{inner_radius - base_radius}.}
+\item{base_radius}{-1 starts outside at the ring edge. -1.2 leaves
+a gap of 0.2 radial units. Values strictly between -1 and 0 are
+invalid. Only plain bars may start at 0. Positive radii below
+\code{inner_radius} give inner bars, stacks or boxes. Stacks default to
+one quarter of \code{inner_radius} and cannot go outside. Lollipops
+always require a value at or below -1.}
 
-\item{inner_out, outer_out}{For bars and boxes, select inner or outer marks.
-By default supplying \code{base_radius} selects inner marks, otherwise outer.
-Set both switches to TRUE to display both. Use \code{show} to hide marks.}
-
-\item{align_zero}{If TRUE all outer marks share a zero circle outside
-the deepest occupied ring. Signed data reserve room for negative values
-below zero. FALSE attaches the scale to each path's own end.}
+\item{align_zero, zero_align}{Equivalent outer alignment switches. TRUE
+uses the deepest ring for every path. FALSE uses each path's own
+end. Signed boxes reserve space below zero. Supply one spelling.}
 
 \item{height}{Positive radial distance for the value range. Defaults to
 0.9 for petals, 0.55 for other outer marks, and the space from the
@@ -143,11 +180,43 @@ displayed data. Values outside the limits are errors. Petals start at
 the lower limit. Bars and lollipops require non-negative summaries and
 limits. Their baseline is zero or the supplied positive lower bound.}
 
+\item{df}{Optional non-empty data frame for this layer. Omit for the
+original rows. Match by hierarchy names, or use a local mapping such
+as \code{aes(hierarchy = c(area, site), value = score)} for renamed columns.
+Rows can repeat or omit paths. Only existing paths are accepted. Inner
+marks and overlapping petals can use a prefix of the hierarchy.
+The base angles are unchanged. Base metrics and mappings are inherited
+only when using the original data.}
+
+\item{style_stat}{Named list of statistics for styles mapped in aes(),
+e.g. \code{list(size = "max", point_fill = "first")}. Numeric columns
+default to mean. Text and logical columns default to mode (first tie).
+Numeric colour summaries are scaled from #D8EAF3 to #17476B within
+the layer. Character colours must be valid colour names or hex codes.}
+
+\item{value}{Fixed numeric value or list of values overriding the statistic.}
+
+\item{zero_line}{Show the reference arc at zero. By default it is drawn
+for outer marks if aligned or lifted (\code{base_radius < -1}). It is
+always suppressed if zero is outside the limits.}
+
+\item{zero_color, zero_linewidth, zero_linetype, zero_alpha}{Reference
+arc colour, width in mm, line type and opacity.}
+
 \item{stack_fills}{Colours in first appearance order or named for all
 observed stack groups. Stack segments must be non-negative and the
 limits must include zero and every cumulative total.}
 
 \item{size}{Dot or outlier size in mm.}
+
+\item{length}{Alias for the lollipop value, also in aes() and manual
+settings. Stem length is proportional to the scaled value.}
+
+\item{point_color, point_fill, point_alpha, point_stroke}{Point outline,
+interior, opacity and stroke width. Defaults follow color, fill,
+alpha and linewidth respectively. Stem styles are independent.}
+
+\item{shape}{Lollipop point shape, one of circle, square, diamond, triangle.}
 
 \item{coef}{Non-negative whisker length multiplier. Whiskers end at the
 most extreme observations within this many interquartile ranges of
@@ -169,13 +238,18 @@ the unpainted interval before its first child.
 Bars can start at the centre, at an inner circle or outside the sunburst.
 Stacks require a positive inner circle. Boxes use a positive inner circle
 or the outside. Lollipops are always outside. All scales grow outwards.
+
+Supply styles (including size, shape, point colours, coef
+and outliers where applicable) as in \code{\link[=geom_flower]{geom_flower()}}, with a scalar,
+an ordered or path-named list, or an aesthetic plus \code{style_stat}.
 }
 \examples{
 p <- radar_sunburst(radar_tickets, hierarchy = c("category", "issue"),
                     stat = "echofalse", inner_radius = 1.25)
-p + geom_polarbar(inner_out = TRUE)
-p + geom_polarbar(base_radius = .4, outer_out = TRUE)
+p + geom_polarbar(base_radius = 0)
+p + geom_polarbar(base_radius = .4) + geom_polarbar(base_radius = -1.2)
 p + geom_polarstackbar(ggplot2::aes(stack = solved), base_radius = .3)
-p + geom_polarlollipop(ggplot2::aes(value = reply), ylim = c(0, 100))
+p + geom_polarlollipop(ggplot2::aes(length = reply, point_fill = solved),
+                       size = list("Delivery/Delay" = 3), style_stat = list(point_fill = "max"))
 p + geom_polarboxplot(ggplot2::aes(value = solved), base_radius = .3)
 }

@@ -25,7 +25,10 @@ geom_flower(
   ymin = NULL,
   ymax = NULL,
   colour = NULL,
-  col = NULL
+  col = NULL,
+  df = NULL,
+  value = NULL,
+  style_stat = list()
 )
 }
 \arguments{
@@ -47,7 +50,8 @@ arc and all its rows, allowing petals to cover child sectors.}
 \item{stat}{A statistic from \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} or a function of one
 numeric vector returning one finite number. A callback can request
 \code{data}, \code{path}, \code{root} and \code{metric} by name. Defaults to the mean of
-mapped values, the sum for stacks, or counts without a measurement.}
+mapped values, including stack segments, or counts without a measurement.
+With \code{"identity"} each group must supply exactly one observation.}
 
 \item{height}{Positive radial distance for the value range. Defaults to
 0.9 for petals, 0.55 for other outer marks, and the space from the
@@ -80,6 +84,22 @@ a pair or individual bounds. By default the range includes zero and the
 displayed data. Values outside the limits are errors. Petals start at
 the lower limit. Bars and lollipops require non-negative summaries and
 limits. Their baseline is zero or the supplied positive lower bound.}
+
+\item{df}{Optional non-empty data frame for this layer. Omit for the
+original rows. Match by hierarchy names, or use a local mapping such
+as \code{aes(hierarchy = c(area, site), value = score)} for renamed columns.
+Rows can repeat or omit paths. Only existing paths are accepted. Inner
+marks and overlapping petals can use a prefix of the hierarchy.
+The base angles are unchanged. Base metrics and mappings are inherited
+only when using the original data.}
+
+\item{value}{Fixed numeric value or list of values overriding the statistic.}
+
+\item{style_stat}{Named list of statistics for styles mapped in aes(),
+e.g. \code{list(size = "max", point_fill = "first")}. Numeric columns
+default to mean. Text and logical columns default to mode (first tie).
+Numeric colour summaries are scaled from #D8EAF3 to #17476B within
+the layer. Character colours must be valid colour names or hex codes.}
 }
 \value{
 A plot modifier. See \code{\link[=radsun_extract]{radsun_extract()}} with \code{what = "overlays"}
@@ -89,6 +109,15 @@ for the values and positions of the displayed marks.
 Add after \code{\link[=geom_radsun]{geom_radsun()}} or \code{\link[=radar_sunburst]{radar_sunburst()}}. The base of each
 petal follows a sector's outer arc. Its two sides curve from the ends
 of that arc to a common tip. Use \code{\link[=flower_manual]{flower_manual()}} for individual paths.
+}
+\details{
+Map any applicable style in aes() including show, height, width,
+fill, color, linewidth, linetype, alpha and the petal shape fields.
+Alternatively use a scalar or a list per argument. Unnamed lists
+follow matching node order before hiding marks. Named lists override
+selected paths, e.g. \code{fill = list("A/B" = "tomato")}. An explicit
+path in a manual modifier takes precedence over a list or mapping.
+\code{allow_overlap} is always a single setting for the entire layer.
 }
 \examples{
 p <- radar_sunburst(radar_tickets, hierarchy = c("category", "issue"),

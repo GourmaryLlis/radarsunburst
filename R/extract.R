@@ -9,6 +9,9 @@
 #'   "overlays" gives one row per displayed petal, bar segment, lollipop
 #'   or box, including its layer, path, position, value, stack, limits,
 #'   baseline radius, start and end angles, radii r0 and r1, and styles.
+#'   raw_start and raw_end give the arc before width trimming. zero_line
+#'   indicates whether a zero reference is drawn (role "zero_line").
+#'   Point colour, fill, alpha, stroke and shape are resolved separately.
 #'   Box rows report quartiles, whiskers and outliers in data units,
 #'   with the median as value and hinge radii as r0 and r1.
 #'   Roles may repeat, for example when some blocks have fixed fills.

@@ -73,8 +73,8 @@ Use bare column names or strings, individually or inside c(). An external
 character vector can also be supplied. A local mapping overrides the
 corresponding plot mapping. Do not duplicate a local mapping as an argument.}
 
-\item{metrics, hierarchy}{Optional character vectors of column names when
-supplied via aes(). See \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} for their roles.}
+\item{metrics, hierarchy}{Use aes() for column mappings, or supply
+character vectors of column names directly. See \code{\link[=radar_sunburst_data]{radar_sunburst_data()}} for their roles.}
 
 \item{group}{Leave NULL for root axes (at least three observed roots).
 A single column name selects the legacy layout with evenly spaced metric
@@ -230,7 +230,7 @@ the angular bisector of its sector. One or more numeric columns define lines.
 The special mappings are consumed when the component is added.
 Generated layers calculate their own positions and ignore parent x/y mappings.
 Use literal statistic names such as \code{"median"} or a function.
-For the legacy grouped layout use explicit column-name arguments.
+For the legacy grouped layout pass the group column via \code{group}.
 
 Existing layers, plot data, titles and themes are preserved. The component
 supplies fill, colour and size scales and fixed coordinates; add replacement
@@ -248,14 +248,13 @@ ggplot2::ggplot(scores, ggplot2::aes(metrics = c(A, B),
   geom_radsun(inner_radius = 1.4, ylim = c(0, 100)) + theme_radar_sunburst()
 d <- data.frame(g = c("A", "A", "B"), category = c("X", "Y", "X"),
                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
-p <- ggplot2::ggplot(d) +
-  geom_radsun(metrics = c("a", "b", "c"), group = "g",
-              hierarchy = "category") +
+p <- ggplot2::ggplot(d, ggplot2::aes(metrics = c(a, b, c), hierarchy = category)) +
+  geom_radsun(group = "g") +
   theme_radar_sunburst() + ggplot2::labs(title = "A composite component")
 p
 # Explicit component data also work on an empty ggplot.
 ggplot2::ggplot() +
-  geom_radsun(data = d, metrics = c("a", "b", "c"),
-              group = "g", hierarchy = "category") +
+  geom_radsun(ggplot2::aes(metrics = c(a, b, c), hierarchy = category),
+              data = d, group = "g") +
   theme_radar_sunburst()
 }

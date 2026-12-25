@@ -74,14 +74,22 @@ Use stat = NA to start empty or "echofalse" for pure sectors.
 \item Use \code{inner_radius} to set the first ring boundary, with or without a
 radar. Set \code{ylim} or individual \code{ymin} and \code{ymax} on each layer.
 \item \code{\link[=geom_flower]{geom_flower()}} draws petals from the outer arcs of selected sectors.
-\code{\link[=flower_manual]{flower_manual()}} changes their shape, paint and visibility by complete path.
+Use \verb{levels = "all", allow_overlap = TRUE} to include arcs covered by
+child sectors. Overlap applies to the whole layer. \code{\link[=flower_manual]{flower_manual()}}
+changes shape, paint and visibility by complete path.
 \code{\link[=scale_flower_manual]{scale_flower_manual()}} and \code{\link[=algorithm_flower_manual]{algorithm_flower_manual()}} set their values.
 \item \code{\link[=geom_polarbar]{geom_polarbar()}} starts at the centre, an inner circle or the outer rim.
 \code{\link[=geom_polarstackbar]{geom_polarstackbar()}} starts on an inner circle, \code{\link[=geom_polarlollipop]{geom_polarlollipop()}}
-on the rim and \code{\link[=geom_polarboxplot]{geom_polarboxplot()}} on either. Set the inner circle
-with \code{base_radius}. All scales grow outwards. Set \code{align_zero = FALSE}
-on outer layers to follow shorter paths. Map \code{value} and \code{stack} in the
-layer and inspect \code{radsun_extract(p, "overlays")}. Run the eight examples
+on the rim and \code{\link[=geom_polarboxplot]{geom_polarboxplot()}} on either. All grow outwards.
+Set \code{base_radius} to zero for the centre, a positive radius for an
+inner circle, -1 for the rim or -1.2 for a gap of 0.2. Outer layers
+share a zero circle unless \code{align_zero = FALSE}. A grey dashed line
+marks zero on aligned or raised scales that include zero.
+\item All five layers can use the original rows or their own \code{df} matched
+by hierarchy. Map \code{value} for repeated measurements, \code{stack} for groups,
+or \code{metrics} in \code{aes()} for stacks stored in separate columns.
+Use \code{stat} for values and \code{style_stat} for mapped styles.
+Inspect \code{radsun_extract(p, "overlays")}. Run the eight CSV examples
 in \code{system.file("examples", "polar.R", package = "radarsunburst")}.
 \item \code{\link[=radius_root_manual]{radius_root_manual()}} sets angles. \code{\link[=order_root_manual]{order_root_manual()}} orders roots.
 Use \code{\link[=radius_layer1_manual]{radius_layer1_manual()}} and \code{\link[=order_layer1_manual]{order_layer1_manual()}} for children,

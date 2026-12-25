@@ -85,8 +85,8 @@
 #'   Use bare column names or strings, individually or inside c(). An external
 #'   character vector can also be supplied. A local mapping overrides the
 #'   corresponding plot mapping. Do not duplicate a local mapping as an argument.
-#' @param metrics,hierarchy Optional character vectors of column names when
-#'   supplied via aes(). See [radar_sunburst_data()] for their roles.
+#' @param metrics,hierarchy Use aes() for column mappings, or supply
+#'   character vectors of column names directly. See [radar_sunburst_data()] for their roles.
 #' @param stat An optional statistic as in [radar_sunburst_data()]. Defaults
 #'   to the mapped statistic or "mean".
 #' @details
@@ -95,7 +95,7 @@
 #' The special mappings are consumed when the component is added.
 #' Generated layers calculate their own positions and ignore parent x/y mappings.
 #' Use literal statistic names such as `"median"` or a function.
-#' For the legacy grouped layout use explicit column-name arguments.
+#' For the legacy grouped layout pass the group column via `group`.
 #'
 #' Existing layers, plot data, titles and themes are preserved. The component
 #' supplies fill, colour and size scales and fixed coordinates; add replacement
@@ -120,15 +120,14 @@
 #'   geom_radsun(inner_radius = 1.4, ylim = c(0, 100)) + theme_radar_sunburst()
 #' d <- data.frame(g = c("A", "A", "B"), category = c("X", "Y", "X"),
 #'                 a = c(2, 4, 6), b = c(3, 5, 7), c = c(4, 6, 8))
-#' p <- ggplot2::ggplot(d) +
-#'   geom_radsun(metrics = c("a", "b", "c"), group = "g",
-#'               hierarchy = "category") +
+#' p <- ggplot2::ggplot(d, ggplot2::aes(metrics = c(a, b, c), hierarchy = category)) +
+#'   geom_radsun(group = "g") +
 #'   theme_radar_sunburst() + ggplot2::labs(title = "A composite component")
 #' p
 #' # Explicit component data also work on an empty ggplot.
 #' ggplot2::ggplot() +
-#'   geom_radsun(data = d, metrics = c("a", "b", "c"),
-#'               group = "g", hierarchy = "category") +
+#'   geom_radsun(ggplot2::aes(metrics = c(a, b, c), hierarchy = category),
+#'               data = d, group = "g") +
 #'   theme_radar_sunburst()
 geom_radsun <- function(mapping = NULL, metrics = NULL, group = NULL, hierarchy = NULL,
                         radius = "count", style = "circle", fan_angle = 120,

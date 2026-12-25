@@ -68,8 +68,11 @@ use `install.packages("radarsunburst_0.7.1.tar.gz", repos = NULL, type = "source
 ## Draw your first chart
 
 ```r
+library(ggplot2)
 library(radarsunburst)
-radar_sunburst(radar_tickets, "reply", hierarchy = "category", orientation = "horizontal")
+ggplot(radar_tickets, aes(hierarchy = category, metrics = reply)) +
+  geom_radsun(orientation = "horizontal") +
+  theme_radsun_classic()
 ```
 
 Each row contributes once. The numeric columns are 100 for a met target
@@ -77,7 +80,6 @@ and 0 otherwise, so their means are percentages. Both flags can be true
 for one ticket. Their percentages do not need to sum to 100.
 
 ```r
-library(ggplot2)
 base <- ggplot(radar_tickets, aes(
   hierarchy = c(category, issue, detail), metrics = c(reply, solved),
   sunburst_alpha = solved
@@ -111,7 +113,7 @@ table. In a fresh R session, run `example("radarsunburst")` for both examples.
 
 ![Eight outward layouts for the same simulated monitoring visits](docs/figures/polar.png)
 
-[Run the eight examples](inst/examples/polar.R) or
+[See the 180 visits](inst/extdata/visits.csv), [run the eight examples](inst/examples/polar.R) or
 [inspect the curved petal bases](docs/figures/petals.png).
 Each petal shows the mean score for one round in one region. Its base
 follows the full outer arc of that cell. The other charts group the same
@@ -125,36 +127,58 @@ follows the full outer arc of that cell. The other charts group the same
 | `geom_polarboxplot()` | Inner circle or outer rim |
 | `geom_polarlollipop()` | Outer rim |
 
-`inner_radius` sets the first sunburst boundary even with the radar hidden.
-For bars and boxes the default is the outer rim. Set `base_radius` to start
-on an inner circle, or use `base_radius = 0` for bars from the centre.
-The outer scale starts at the deepest ring by default. Use `align_zero = FALSE`
-to follow each branch to its own end, as in the outer bars and lollipops above.
-
-Here the petals show the share of tickets solved within a day at each path
-end. The inner bars show the share answered within an hour for each category.
+The first ring begins at `inner_radius` even with the radar hidden. To
+draw a petal at each exposed path end and a bar for each region, read
+the installed CSV and map the score separately on each layer.
 
 ```r
-queues <- ggplot(radar_tickets, aes(hierarchy = c(category, issue, detail),
-                                    polar_value = reply)) +
-  geom_radsun(stat = "echofalse", inner_radius = 1.6) + theme_radsun_classic()
-rates <- queues +
-  geom_flower(aes(value = solved), ylim = c(0, 100), height = 1.4) +
-  flower_manual(path1 = c("Delivery", "Delay", "Local"), tip1 = .65,
-                path2 = "Other", bend2 = .4) +
-  geom_polarbar(base_radius = .4, ymin = 0, ymax = 100)
-rates
-radsun_extract(rates, "overlays")[, c("geom", "path", "value", "r0", "r1")]
+visits <- read.csv(system.file("extdata", "visits.csv", package = "radarsunburst"),
+                   na.strings = c("", "NA"))
+regions <- ggplot(visits, aes(hierarchy = c(region, station))) +
+  geom_radsun(stat = "echofalse", inner_radius = 1.6) +
+  theme_radsun_classic()
+regions +
+  geom_flower(aes(value = score), ylim = c(0, 100), height = 1.4) +
+  flower_manual(path = c("North", "N2"), tip = .65) +
+  geom_polarbar(aes(value = score), base_radius = .4, ymin = 0, ymax = 100)
 ```
 
-- Select flower rings with `levels`. By default, only exposed arcs get
-  petals. Use `allow_overlap = TRUE` to draw across child sectors.
-  Add `geom_flower(show = FALSE) + flower_manual(path = "Other", show = TRUE)`
-  to draw a single petal. See `?flower_manual` for per-path settings.
-- Give stacks a group with `aes(stack = shift)`. Without a measurement
-  they count rows. With a measurement they sum it. Boxes need raw numeric
-  observations. Bars, stacks and lollipops need non-negative summaries.
-  See `?geom_polarbar` for positioning and `?polarbar_manual` for overrides.
+For petals on every ring, set `levels = "all", allow_overlap = TRUE`.
+Overlap applies to the whole layer. Use `flower_manual()` to change the bend,
+tip, stroke, fill or visibility on selected paths.
+
+For polar marks choose a `base_radius` from the positions in the table.
+Zero means the centre, a positive value sets the inner circle, `-1` starts
+at the rim and `-1.2` leaves a gap of 0.2. Values strictly between -1 and
+zero are invalid. Outer layers use a shared circle by default. Set
+`align_zero = FALSE` to follow each branch end. A grey dashed line marks
+zero when the outer scale includes it and the marks are aligned or raised.
+Change it with `zero_line`, `zero_color`, `zero_linewidth`, `zero_linetype`
+and `zero_alpha`.
+
+All five layers can use a separate table via `df`. Here the sunburst keeps
+all visits. Only late visits determine the lollipops. Stem length gives
+the median, point size gives the largest score divided by 25, and a named
+list changes the outline at one station.
+North/N2 has two late scores, 62 and 75. Its median is 68.5 and its
+point size is 75 / 25 = 3.
+
+```r
+late <- subset(visits, shift == "Late")
+stems <- regions +
+  geom_polarlollipop(aes(value = score, size = score / 25), df = late,
+                     stat = "median", style_stat = list(size = "max"),
+                     point_color = list("North/N2" = "navy"),
+                     base_radius = -1.2, ylim = c(0, 100))
+stems
+radsun_extract(stems, "overlays")[, c("path", "value", "size", "r0", "r1")]
+```
+
+By default, numeric values and styles use the mean. Use `stat = "identity"`
+for one value per path or stack segment. `aes(stack = shift)` alone counts
+visits by shift. For separate columns use `aes(metrics = c(Early, Late))`.
+Boxes summarise repeated scores or accept precomputed whiskers, quartiles
+and medians. See `?geom_polarboxplot` and the worked vignette for both forms.
 
 ## Which pathways contribute to enriched gene sets?
 
@@ -314,5 +338,6 @@ See [performance and invariants](docs/properties.md) and [technical checks](RELE
 
 Muyao Shen is the author, maintainer and copyright holder. OpenAI Codex assisted
 with implementation, teaching examples, documentation and verification.
-Package code is available under the [MIT licence](LICENSE). The ticket
-and project records are fictional. The lung analysis uses the sources above.
+Package code is available under the [MIT licence](LICENSE). The ticket,
+monitoring and project records are fictional. The lung analysis uses the
+sources above.
